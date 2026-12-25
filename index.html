@@ -1,0 +1,4539 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>リズム剣士：カキン！と反撃</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       全体ベース＆レスポンシブ設計（スマホ・PC両対応）
+       ============================================================ */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+    }
+
+    /* ============================================================
+       上部HUD（ステージ名・HPバー・スコア・操作ボタン）
+       ============================================================ */
+    #hud {
+      flex: 0 0 auto;
+      width: 100%;
+      padding: 8px 12px 6px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.84) 100%);
+      border-bottom: 2px solid rgba(148, 163, 184, 0.25);
+      z-index: 10;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      font-size: clamp(11px, 2.4vw, 14px);
+      font-weight: 900;
+      color: #e0f2fe;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 54vw;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(11px, 2.4vw, 14px);
+      font-weight: 900;
+    }
+
+    .stat-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      white-space: nowrap;
+    }
+
+    .stat-pill span {
+      color: #fde047;
+    }
+
+    .stat-pill.fever-active {
+      border-color: #fde047;
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.35), rgba(56, 189, 248, 0.35));
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    }
+
+    .hud-icon-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f8fafc;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0f172a;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .mini-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .mini-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .hp-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hp-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hp-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(11px, 2.2vw, 13px);
+      font-weight: 900;
+    }
+
+    .hp-bar-outer {
+      width: 100%;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.16s ease-out;
+    }
+
+    #playerHpBar {
+      background: linear-gradient(90deg, #22c55e 0%, #4ade80 60%, #86efac 100%);
+    }
+
+    #playerHpBar.danger {
+      background: linear-gradient(90deg, #dc2626 0%, #f97316 100%);
+    }
+
+    #enemyHpBar {
+      background: linear-gradient(90deg, #f43f5e 0%, #fb7185 60%, #fda4af 100%);
+      margin-left: auto;
+    }
+
+    .vs-badge {
+      font-size: clamp(12px, 2.5vw, 15px);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 0 #7c2d12;
+      padding: 0 4px;
+    }
+
+    /* ============================================================
+       メインゲームキャンバス領域
+       ============================================================ */
+    #canvasWrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #1e293b;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       下部アクションボタンバー（キャンバス外・大きく押しやすい配置）
+       ============================================================ */
+    #controlsBar {
+      flex: 0 0 auto;
+      width: 100%;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-top: 2px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    #actionBtn {
+      width: min(92vw, 460px);
+      padding: 15px 20px;
+      border-radius: 18px;
+      border: 3px solid #fef08a;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 65%, #0369a1 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(18px, 4.5vw, 23px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 0 #0c4a6e, 0 10px 20px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+      transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.12s ease;
+    }
+
+    #actionBtn:active,
+    #actionBtn.pressed {
+      transform: translateY(4px) scale(0.985);
+      box-shadow: 0 2px 0 #0c4a6e, 0 4px 10px rgba(2, 132, 199, 0.3);
+    }
+
+    #actionBtn.counter-mode {
+      border-color: #bbf7d0;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #15803d 100%);
+      box-shadow: 0 6px 0 #14532d, 0 0 22px rgba(74, 222, 128, 0.55);
+      animation: pulseCounter 0.35s infinite alternate;
+    }
+
+    #actionBtn.stagger-warn {
+      border-color: #fed7aa;
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 65%, #c2410c 100%);
+      box-shadow: 0 6px 0 #7c2d12, 0 0 18px rgba(251, 146, 60, 0.5);
+    }
+
+    @keyframes pulseCounter {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.16); }
+    }
+
+    .controls-hint {
+      font-size: clamp(11px, 2.3vw, 13px);
+      color: #94a3b8;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* ============================================================
+       オーバーレイモーダル（タイトル / 遊び方 / 設定 / リザルト）
+       ============================================================ */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 15, 28, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(94vw, 560px);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 3px solid rgba(253, 224, 71, 0.7);
+      border-radius: 24px;
+      padding: 18px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    /* タイトル＆ステージ選択モーダルを一画面にギュッと収める専用レイアウト */
+    #titleOverlay .modal-card {
+      width: min(95vw, 540px);
+      padding: 14px 14px 12px;
+      max-height: 96vh;
+    }
+
+    .game-title {
+      margin: 0 0 4px;
+      font-size: clamp(20px, 5.2vw, 29px);
+      font-weight: 900;
+      line-height: 1.18;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55));
+    }
+
+    .game-sub {
+      margin: 0 0 10px;
+      font-size: clamp(11px, 2.5vw, 13px);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .stage-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin: 8px 0 10px;
+      text-align: left;
+    }
+
+    .stage-card {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 12px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .stage-card:hover {
+      border-color: #fde047;
+      background: rgba(51, 65, 85, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .stage-card.selected {
+      border-color: #fde047;
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.2) 0%, rgba(56, 189, 248, 0.18) 100%);
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.3);
+    }
+
+    .stage-card.boss-card {
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .stage-card.boss-card.selected {
+      border-color: #fde047;
+    }
+
+    .stage-card.secret-locked {
+      border-color: rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.72);
+      color: #94a3b8;
+    }
+
+    .stage-card.secret-locked:hover {
+      border-color: rgba(192, 132, 252, 0.55);
+      background: rgba(30, 41, 59, 0.78);
+    }
+
+    .stage-card.secret-unlocked {
+      border-color: #f43f5e;
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.52) 0%, rgba(159, 18, 57, 0.42) 55%, rgba(15, 23, 42, 0.92) 100%);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
+    }
+
+    .stage-card.secret-unlocked.selected {
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), 0 0 16px rgba(244, 63, 94, 0.55);
+    }
+
+    .stage-card-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 900;
+      font-size: clamp(11.5px, 2.7vw, 13.5px);
+      min-width: 0;
+    }
+
+    .stage-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stage-rank-badge {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 0 6px;
+      border-radius: 999px;
+      line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .stage-rank-badge.rank-S {
+      background: linear-gradient(180deg, #fef08a 0%, #eab308 100%);
+      color: #1e293b;
+      border-color: #fef9c3;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.6);
+    }
+
+    .stage-rank-badge.rank-A {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .stage-rank-badge.rank-B {
+      background: #4ade80;
+      color: #0f172a;
+    }
+
+    .stage-rank-badge.rank-C {
+      background: #64748b;
+      color: #f8fafc;
+    }
+
+    .unlock-toast {
+      min-height: 0;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #f0abfc;
+      margin: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .unlock-toast.show {
+      margin: 0 0 6px;
+    }
+
+    .secret-unlock-banner {
+      margin: 8px 0;
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 2px solid #fde047;
+      background: linear-gradient(90deg, rgba(126, 34, 206, 0.72), rgba(190, 18, 60, 0.72));
+      color: #fef08a;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+    }
+
+    .secret-unlock-banner.hidden {
+      display: none;
+    }
+
+    .stage-num-badge {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: #0f172a;
+      background: #fde047;
+    }
+
+    .stage-enemy-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fde047;
+      opacity: 0.92;
+      white-space: nowrap;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    #titleOverlay .primary-btn {
+      width: 100%;
+      padding: 10px 18px;
+      font-size: clamp(15px, 3.6vw, 17px);
+    }
+
+    #titleOverlay .secondary-btn {
+      flex: 1 1 0;
+      padding: 8px 10px;
+      font-size: clamp(12px, 2.8vw, 13.5px);
+    }
+
+    .primary-btn {
+      padding: 12px 24px;
+      border-radius: 16px;
+      border: 2.5px solid #fef08a;
+      background: linear-gradient(180deg, #facc15 0%, #eab308 70%, #ca8a04 100%);
+      color: #1e293b;
+      font-family: inherit;
+      font-size: clamp(15px, 3.6vw, 18px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #854d0e;
+      transition: transform 0.08s ease;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #854d0e;
+    }
+
+    .secondary-btn {
+      padding: 11px 18px;
+      border-radius: 14px;
+      border: 2px solid rgba(148, 163, 184, 0.5);
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: clamp(13px, 3vw, 15px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      transition: transform 0.08s ease;
+    }
+
+    .secondary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0f172a;
+    }
+
+    .endless-btn {
+      width: 100%;
+      padding: 9px 14px;
+      margin-bottom: 6px;
+      border-radius: 14px;
+      border: 2.5px solid #c084fc;
+      background: linear-gradient(90deg, #7e22ce 0%, #4f46e5 55%, #0284c7 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(13px, 3.2vw, 15px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #3b0764;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .endless-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .endless-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3b0764;
+    }
+
+    .endless-record-tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      color: #fde047;
+      white-space: nowrap;
+    }
+
+    /* 遊び方ガイド */
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      margin: 12px 0;
+    }
+
+    .guide-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border-left: 5px solid #38bdf8;
+    }
+
+    .guide-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .preview-se-btn {
+      border: 1.5px solid #fde047;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fef08a;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .preview-se-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 設定モーダル */
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .setting-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .setting-row input[type="range"] {
+      width: 100%;
+      accent-color: #facc15;
+      cursor: pointer;
+    }
+
+    .setting-help {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    /* リザルト画面 */
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      font-size: 46px;
+      font-weight: 900;
+      margin: 6px auto 10px;
+      border: 4px solid #fef08a;
+      background: radial-gradient(circle, #fde047 0%, #ca8a04 100%);
+      color: #1e293b;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.55);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .result-cell {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .result-cell .label {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .result-cell .val {
+      font-size: 20px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== 上部HUD ==================== -->
+    <header id="hud">
+      <div class="hud-top-row">
+        <div class="stage-badge" id="stageNameHud">Stage 1: 見習いゴブリン</div>
+        <div class="hud-stats">
+          <div class="stat-pill">SCORE <span id="scoreHud">0</span></div>
+          <div class="stat-pill" id="comboPill">COMBO <span id="comboHud">0</span></div>
+        </div>
+        <div class="hud-icon-btns">
+          <button class="mini-btn" id="pauseBtn" title="一時停止 / メニュー">⏸</button>
+          <button class="mini-btn" id="openGuideBtn" title="遊び方">❓</button>
+          <button class="mini-btn" id="openSettingsBtn" title="設定">⚙️</button>
+        </div>
+      </div>
+
+      <div class="hp-grid">
+        <div class="hp-box">
+          <div class="hp-label-row">
+            <span>🛡️ リズム剣士</span>
+            <span id="playerHpText">100 / 100</span>
+          </div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-fill" id="playerHpBar"></div>
+          </div>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="hp-box">
+          <div class="hp-label-row">
+            <span id="enemyHpText">150 / 150</span>
+            <span id="enemyNameHud">見習いゴブリン ⚔️</span>
+          </div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-fill" id="enemyHpBar"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== メインキャンバス ==================== -->
+    <main id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- ==================== 下部アクションバー ==================== -->
+    <footer id="controlsBar">
+      <button id="actionBtn" type="button">🛡️ 防御 / カキン！</button>
+      <div class="controls-hint">画面タップ / ボタン / Space・Z・Jキー で「防御」＆「即反撃」！</div>
+    </footer>
+
+    <!-- ==================== タイトル＆ステージ選択モーダル ==================== -->
+    <section class="overlay" id="titleOverlay">
+      <div class="modal-card">
+        <h1 class="game-title">リズム剣士：カキン！と反撃</h1>
+        <p class="game-sub">敵の構えと音を聴いて、リズムよく防御＆カウンターを叩き込め！</p>
+
+        <button class="endless-btn" id="startEndlessBtn" type="button">
+          <span>♾️ エンドレスモード（徐々に加速！）</span>
+          <span class="endless-record-tag" id="endlessBestTag">BEST WAVE 0</span>
+        </button>
+
+        <div class="stage-list" id="stageList"></div>
+        <div class="unlock-toast" id="unlockToast"></div>
+
+        <div class="btn-row">
+          <button class="primary-btn" id="startGameBtn">⚔️ このステージで戦う！</button>
+          <button class="secondary-btn" id="titleGuideBtn">📖 遊び方＆予告音</button>
+          <button class="secondary-btn" id="titleSettingsBtn">⚙️ 音量・判定調整</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 遊び方＆予告音試聴モーダル ==================== -->
+    <section class="overlay hidden" id="guideOverlay">
+      <div class="modal-card">
+        <h2 class="game-title" style="font-size:24px;">📖 遊び方＆予告音ガイド</h2>
+        <p class="game-sub">音と「！」の予告を聴き分けて、リングが重なる瞬間にタップしよう！</p>
+
+        <div class="guide-list">
+          <div class="guide-item" style="border-color:#38bdf8;">
+            <div class="guide-item-head">
+              <strong>① 表拍攻撃（基本）</strong>
+              <button class="preview-se-btn" data-se="normal">🔊 音をきく</button>
+            </div>
+            <p>「シュッ！」と構えたあと、表拍で斬りかかってくる！Stage 1はゆったり間隔で練習に最適。</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#facc15;">
+            <div class="guide-item-head">
+              <strong>② 裏拍攻撃（！ウラ）</strong>
+              <button class="preview-se-btn" data-se="offbeat">🔊 音をきく</button>
+            </div>
+            <p>高い「ピッ！」音＋<b>「！ウラ」</b>の予告から<b>1.5拍後の裏拍</b>で攻撃！焦らずリズムを感じて弾こう！</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#f87171;">
+            <div class="guide-item-head">
+              <strong>③ 長溜め攻撃（ため！！）</strong>
+              <button class="preview-se-btn" data-se="charge">🔊 音をきく</button>
+            </div>
+            <p>ギュイーンと大きく溜める一撃！被弾すると特大ダメージだが、弾き返すと<b>2連反撃</b>のチャンス！</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#c084fc;">
+            <div class="guide-item-head">
+              <strong>④ 連続攻撃（！！2〜4連打）</strong>
+              <button class="preview-se-btn" data-se="flurry">🔊 音をきく</button>
+            </div>
+            <p>連続の予告音に合わせて「タン・タン！」と0.5拍間隔で連打ガード！全段弾ききれば<b>2〜3連反撃</b>炸裂！</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#fb923c;">
+            <div class="guide-item-head">
+              <strong>⑤ フェイント攻撃（！？待て！）</strong>
+              <button class="preview-se-btn" data-se="feint">🔊 音をきく</button>
+            </div>
+            <p>構えのあと一瞬斬るフリをして「ピタッ！」と止まり、<b>1拍遅れて</b>本命の一撃が来る！見切ってJUST防御すると<b>2連反撃</b>！</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#4ade80;">
+            <div class="guide-item-head">
+              <strong>⚔️ ジャスト防御・FEVER＆エンドレス</strong>
+              <button class="preview-se-btn" data-se="counter">🔊 音をきく</button>
+            </div>
+            <p><b>JUST（ジャスト防御）</b>で弾くと敵がよろけ即反撃（GOODは防御のみ）！長溜め・連打・フェイントを全段JUSTで弾くと<b>2〜3連反撃</b>が炸裂！<b>8コンボ以上</b>で<b>🔥FEVER</b>に突入し反撃火力1.25倍＆HP+3回復！エンドレスはWaveごとに敵とBPMが加速するぞ！</p>
+          </div>
+
+          <div class="guide-item" style="border-color:#fb923c;">
+            <div class="guide-item-head">
+              <strong>⚠️ ミスすると「よろけ」状態に！</strong>
+            </div>
+            <p>空振りや被弾・反撃ミスをすると体勢が崩れ、一瞬硬直したあと<b>ガード判定が狭くなる</b>！さらに敵の攻撃は一撃でHPの約1/3が削れる高火力（裏ボスは一撃で吹き飛ぶ即死級！）。慎重かつ大胆に弾き返せ！</p>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary-btn" id="closeGuideBtn">閉じる</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 設定モーダル ==================== -->
+    <section class="overlay hidden" id="settingsOverlay">
+      <div class="modal-card">
+        <h2 class="game-title" style="font-size:24px;">⚙️ 設定・判定調整</h2>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <span>🔊 マスター音量</span>
+            <span id="volValText">80%</span>
+          </div>
+          <input type="range" id="volRange" min="0" max="100" step="5" value="80" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <span>⏱️ 判定タイミング調整</span>
+            <span id="offsetValText">0 ms</span>
+          </div>
+          <input type="range" id="offsetRange" min="-100" max="100" step="5" value="0" />
+          <div class="setting-help">Bluetoothイヤホン等で遅く感じる場合はプラス（+）側、早く感じる場合はマイナス（-）側へ調整してください。</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="secondary-btn" id="resetSettingsBtn">初期値に戻す</button>
+          <button class="primary-btn" id="closeSettingsBtn">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 一時停止モーダル ==================== -->
+    <section class="overlay hidden" id="pauseOverlay">
+      <div class="modal-card">
+        <h2 class="game-title" style="font-size:26px;">⏸ 一時停止</h2>
+        <p class="game-sub">ひと息入れて、リズムを整えよう！</p>
+        <div class="btn-row">
+          <button class="primary-btn" id="resumeBtn">▶ 再開する</button>
+          <button class="secondary-btn" id="pauseRetryBtn">🔄 最初からやり直す</button>
+          <button class="secondary-btn" id="pauseTitleBtn">🏠 ステージ選択へ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== リザルトモーダル ==================== -->
+    <section class="overlay hidden" id="resultOverlay">
+      <div class="modal-card">
+        <h2 class="game-title" id="resultTitle">STAGE CLEAR!</h2>
+        <p class="game-sub" id="resultSub">見事なリズム感で勝利した！</p>
+        <div class="secret-unlock-banner hidden" id="secretUnlockBanner">👁️ 全ステージSランク達成！ 裏ボス「絶対律神・クロノス」解放！！</div>
+        <div class="rank-badge" id="resultRank">S</div>
+
+        <div class="result-grid">
+          <div class="result-cell">
+            <div class="label">SCORE</div>
+            <div class="val" id="resScore">0</div>
+          </div>
+          <div class="result-cell">
+            <div class="label">MAX COMBO</div>
+            <div class="val" id="resCombo">0</div>
+          </div>
+          <div class="result-cell">
+            <div class="label">JUST / GOOD</div>
+            <div class="val" id="resHit">0 / 0</div>
+          </div>
+          <div class="result-cell">
+            <div class="label">MISS</div>
+            <div class="val" id="resMiss">0</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary-btn" id="nextStageBtn">➡ 次の強敵へ！</button>
+          <button class="secondary-btn" id="retryBtn">🔄 もう一回</button>
+          <button class="secondary-btn" id="backTitleBtn">🏠 ステージ選択</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. ステージデータ定義（全7ステージ＋一撃必殺の裏ボス）
+      // ============================================================
+      const STAGES = [
+        {
+          id: 0,
+          name: 'Stage 1: 見習いゴブリン',
+          enemyName: '見習いゴブリン',
+          bpm: 104,
+          enemyMaxHp: 150,
+          attacks: ['normal'],
+          turnGap: 2,
+          relaxedNormal: true,
+          guardChance: 0,
+          maxGuardChain: 0,
+          dmgBonus: 0,
+          desc: '表拍攻撃のみ＆ゆったり間隔！まずはジャスト防御からの即反撃を体で覚えよう！',
+          theme: {
+            skyTop: '#38bdf8',
+            skyBottom: '#bae6fd',
+            ground: '#4ade80',
+            groundLine: '#16a34a',
+            enemyColor: '#22c55e',
+            enemyAccent: '#fde047'
+          },
+          melody: [523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 587.33]
+        },
+        {
+          id: 1,
+          name: 'Stage 2: 影のニンジャ',
+          enemyName: '影のニンジャ',
+          bpm: 112,
+          enemyMaxHp: 280,
+          attacks: ['normal', 'offbeat'],
+          turnGap: 1,
+          relaxedNormal: false,
+          guardChance: 0.24,
+          maxGuardChain: 1,
+          dmgBonus: 0,
+          desc: '表拍＋裏拍（「！ウラ」）が登場！反撃をガードして切り返してくることも！',
+          theme: {
+            skyTop: '#1e1b4b',
+            skyBottom: '#4338ca',
+            ground: '#334155',
+            groundLine: '#1e293b',
+            enemyColor: '#7c3aed',
+            enemyAccent: '#facc15'
+          },
+          melody: [440, 523.25, 587.33, 0, 659.25, 587.33, 523.25, 493.88]
+        },
+        {
+          id: 2,
+          name: 'Stage 3: 鉄甲ゴーレム',
+          enemyName: '鉄甲ゴーレム',
+          bpm: 116,
+          enemyMaxHp: 460,
+          attacks: ['normal', 'offbeat', 'charge'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.34,
+          maxGuardChain: 2,
+          dmgBonus: 2,
+          desc: '高耐久＆ノンストップ攻防開始！長溜め「ため！！」をJUST防御で2連反撃チャンス！',
+          theme: {
+            skyTop: '#7c2d12',
+            skyBottom: '#ea580c',
+            ground: '#57534e',
+            groundLine: '#292524',
+            enemyColor: '#78716c',
+            enemyAccent: '#f97316'
+          },
+          melody: [392, 0, 440, 493.88, 523.25, 0, 493.88, 440]
+        },
+        {
+          id: 3,
+          name: 'Stage 4: 嵐のサムライ',
+          enemyName: '嵐のサムライ',
+          bpm: 122,
+          enemyMaxHp: 660,
+          attacks: ['normal', 'offbeat', 'flurry2', 'charge'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.42,
+          maxGuardChain: 2,
+          dmgBonus: 3,
+          desc: '高速2連打解禁！全段JUSTで2連反撃＆最大2連続の苛烈な鍔迫り合い！',
+          theme: {
+            skyTop: '#064e3b',
+            skyBottom: '#0d9488',
+            ground: '#1f2937',
+            groundLine: '#14b8a6',
+            enemyColor: '#0f766e',
+            enemyAccent: '#fde047'
+          },
+          melody: [493.88, 587.33, 659.25, 0, 739.99, 659.25, 587.33, 493.88]
+        },
+        {
+          id: 4,
+          name: 'Stage 5: 紅蓮の魔剣士',
+          enemyName: '紅蓮の魔剣士',
+          bpm: 128,
+          enemyMaxHp: 820,
+          attacks: ['offbeat', 'charge', 'flurry2', 'flurry3', 'feint'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.50,
+          maxGuardChain: 3,
+          dmgBonus: 4,
+          desc: 'HP大幅強化＆3連打・フェイント解禁！見切って豪快な連続反撃を叩き込め！',
+          theme: {
+            skyTop: '#4c0519',
+            skyBottom: '#be123c',
+            ground: '#27272a',
+            groundLine: '#f43f5e',
+            enemyColor: '#e11d48',
+            enemyAccent: '#fcd34d'
+          },
+          melody: [523.25, 622.25, 698.46, 0, 783.99, 698.46, 622.25, 587.33]
+        },
+        {
+          id: 5,
+          name: 'Stage 6: 雷神テンペスト',
+          enemyName: '雷神テンペスト',
+          bpm: 136,
+          enemyMaxHp: 960,
+          attacks: ['offbeat', 'charge', 'flurry2', 'flurry3', 'offbeat_double', 'feint'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.56,
+          maxGuardChain: 3,
+          dmgBonus: 5,
+          desc: '超高速BPM136・HP960！裏拍2連打・フェイント・連続ガードの嵐を耐え抜け！',
+          theme: {
+            skyTop: '#172554',
+            skyBottom: '#1d4ed8',
+            ground: '#1e293b',
+            groundLine: '#38bdf8',
+            enemyColor: '#0284c7',
+            enemyAccent: '#fef08a'
+          },
+          melody: [587.33, 698.46, 880, 0, 783.99, 698.46, 659.25, 587.33]
+        },
+        {
+          id: 6,
+          name: 'Stage 7: 真・リズム魔王',
+          enemyName: '真・リズム魔王',
+          bpm: 144,
+          enemyMaxHp: 1120,
+          attacks: ['offbeat', 'charge', 'flurry2', 'flurry3', 'offbeat_double', 'flurry4', 'feint'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.62,
+          maxGuardChain: 4,
+          dmgBonus: 6,
+          desc: '最終決戦！BPM144・HP1120！4連打・フェイント・最大4連続の鍔迫り合いを制せ！',
+          theme: {
+            skyTop: '#2e0505',
+            skyBottom: '#7f1d1d',
+            ground: '#18181b',
+            groundLine: '#ef4444',
+            enemyColor: '#991b1b',
+            enemyAccent: '#fbbf24'
+          },
+          melody: [523.25, 622.25, 698.46, 783.99, 880, 783.99, 698.46, 622.25]
+        },
+        {
+          id: 7,
+          isSecretBoss: true,
+          name: 'EX: 絶対律神・クロノス',
+          enemyName: '絶対律神・クロノス',
+          bpm: 158,
+          phase2Bpm: 168,
+          enemyMaxHp: 1800,
+          attacks: ['offbeat_double', 'feint_double', 'offbeat_flurry3', 'charge_feint', 'divine_flurry5'],
+          phase2Attacks: ['feint_double', 'offbeat_flurry3', 'charge_feint', 'divine_flurry5'],
+          turnGap: 0,
+          relaxedNormal: false,
+          guardChance: 0.72,
+          maxGuardChain: 5,
+          dmgBonus: 10,
+          desc: '全Sランク達成者のみが挑める絶対神！被弾＝一撃吹っ飛び即死！BPM158→覚醒168、神速5連打・裏3連打・溜めフェイント・最大5連続鍔迫り合い！',
+          theme: {
+            skyTop: '#05020d',
+            skyBottom: '#3b0764',
+            ground: '#09090b',
+            groundLine: '#f43f5e',
+            enemyColor: '#1e1b4b',
+            enemyAccent: '#fde047'
+          },
+          melody: [659.25, 783.99, 987.77, 880, 1046.5, 987.77, 783.99, 698.46, 659.25, 783.99, 1174.66, 1046.5, 987.77, 880, 783.99, 739.99]
+        }
+      ];
+
+      const NORMAL_STAGE_COUNT = 7;
+      const SECRET_BOSS_INDEX = 7;
+
+      // エンドレスモード用：Waveごとに弱めから徐々に難化＆BPM加速する設定を動的生成
+      function generateEndlessWaveConfig(wave) {
+        const baseTemplate = STAGES[(wave - 1) % NORMAL_STAGE_COUNT];
+        const tier = Math.floor((wave - 1) / NORMAL_STAGE_COUNT);
+        const bpm = Math.min(178, 98 + (wave - 1) * 5);
+        const enemyMaxHp = Math.round(110 + (wave - 1) * 85 + Math.pow(Math.max(0, wave - 4), 1.6) * 28);
+
+        let attacks = ['normal'];
+        if (wave === 2) attacks = ['normal', 'offbeat'];
+        else if (wave === 3) attacks = ['normal', 'offbeat', 'charge'];
+        else if (wave === 4) attacks = ['normal', 'offbeat', 'charge', 'flurry2'];
+        else if (wave === 5) attacks = ['offbeat', 'charge', 'flurry2', 'feint'];
+        else if (wave === 6) attacks = ['offbeat', 'charge', 'flurry2', 'flurry3', 'feint'];
+        else if (wave === 7) attacks = ['offbeat', 'charge', 'flurry2', 'flurry3', 'offbeat_double', 'feint'];
+        else if (wave >= 8) attacks = ['offbeat', 'charge', 'flurry2', 'flurry3', 'offbeat_double', 'flurry4', 'feint'];
+
+        const turnGap = wave === 1 ? 2 : (wave === 2 ? 1 : 0);
+        const relaxedNormal = wave === 1;
+        const guardChance = wave <= 2 ? 0 : Math.min(0.68, 0.16 + (wave - 3) * 0.07);
+        const maxGuardChain = wave <= 2 ? 0 : Math.min(4, 1 + Math.floor((wave - 2) / 2));
+        const dmgBonus = Math.min(14, Math.floor((wave - 1) * 1.4));
+        const enemyName = tier > 0 ? `${baseTemplate.enemyName}+${tier}` : baseTemplate.enemyName;
+
+        return {
+          id: (wave - 1) % NORMAL_STAGE_COUNT,
+          name: `♾️ WAVE ${wave} (BPM ${bpm})`,
+          enemyName,
+          bpm,
+          enemyMaxHp,
+          attacks,
+          turnGap,
+          relaxedNormal,
+          guardChance,
+          maxGuardChain,
+          dmgBonus,
+          theme: baseTemplate.theme,
+          melody: baseTemplate.melody
+        };
+      }
+
+      // ============================================================
+      // 2. Web Audio API シンセサイザー（外部音声ファイル不要）
+      // ============================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.noiseBuffer = null;
+          this.volume = 0.8;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.volume;
+              this.masterGain.connect(this.ctx.destination);
+              this.noiseBuffer = this.createNoiseBuffer();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            console.error('Audio init error:', e);
+          }
+        }
+
+        setVolume(v) {
+          this.volume = Math.max(0, Math.min(1, v));
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+          }
+        }
+
+        createNoiseBuffer() {
+          const length = this.ctx.sampleRate * 1.0;
+          const buf = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buf;
+        }
+
+        playTone(time, freq, duration, type = 'triangle', gainVal = 0.25, endFreq = null) {
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, time);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), time + duration);
+          }
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(gainVal, time + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(time);
+          osc.stop(time + duration + 0.02);
+        }
+
+        // BGMドラム＆ベース＆メロディ
+        playKick(time) {
+          this.playTone(time, 145, 0.14, 'sine', 0.42, 42);
+        }
+
+        playSnare(time) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 1100;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.18, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(time);
+          src.stop(time + 0.12);
+          this.playTone(time, 210, 0.07, 'triangle', 0.15, 110);
+        }
+
+        playHiHat(time, accent = false) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 6500;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(accent ? 0.11 : 0.055, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(time);
+          src.stop(time + 0.05);
+        }
+
+        playBass(time, freq) {
+          this.playTone(time, freq, 0.18, 'triangle', 0.22);
+        }
+
+        playMelody(time, freq) {
+          if (!freq) return;
+          this.playTone(time, freq, 0.22, 'square', 0.065);
+        }
+
+        // 予告音：表拍構え「シュッ」
+        playCueNormal(time) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, time);
+          filter.frequency.exponentialRampToValueAtTime(2400, time + 0.11);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.24, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(time);
+          src.stop(time + 0.14);
+          this.playTone(time, 440, 0.09, 'triangle', 0.18, 660);
+        }
+
+        // 予告音：裏拍「ピッ！」（ここから1.5拍後に攻撃！）
+        playCueOffbeat(time) {
+          this.playTone(time, 1180, 0.09, 'square', 0.22, 1560);
+          this.playTone(time + 0.02, 1760, 0.09, 'sine', 0.2);
+        }
+
+        // 予告音：長溜め「ギュイーン！」
+        playCueCharge(time, dur = 0.65) {
+          this.playTone(time, 220, dur, 'sawtooth', 0.22, 920);
+          this.playTone(time, 330, dur, 'triangle', 0.16, 1380);
+        }
+
+        // 予告音：連打予告「ピ・ピ・ピ！」
+        playCueFlurry(time, stepIndex = 0) {
+          const base = 780 + stepIndex * 140;
+          this.playTone(time, base, 0.08, 'square', 0.2, base * 1.15);
+          this.playTone(time, base * 1.5, 0.07, 'sine', 0.14);
+        }
+
+        // 予告音：フェイント停止「クッ！ピタッ！」
+        playCueFeint(time) {
+          this.playTone(time, 920, 0.06, 'sawtooth', 0.2, 340);
+          this.playTone(time + 0.055, 1480, 0.07, 'triangle', 0.18, 1220);
+        }
+
+        // エンドレス：WAVE突破＆BPMアップ音
+        playWaveUp() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+            this.playTone(now + i * 0.07, f, 0.22, 'triangle', 0.22);
+          });
+        }
+
+        // 裏ボス第二形態：律神覚醒音
+        playBossAwaken() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 110, 0.65, 'sawtooth', 0.34, 55);
+          [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((f, i) => {
+            this.playTone(now + i * 0.055, f, 0.35, 'sawtooth', 0.16);
+          });
+        }
+
+        // 敵の攻撃スイング音
+        playEnemySwing(time) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, time);
+          filter.frequency.exponentialRampToValueAtTime(320, time + 0.13);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.26, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(time);
+          src.stop(time + 0.15);
+        }
+
+        // 防御成功「カキィィン！」（ジャスト防御）
+        playParry(perfect = true, isFinal = true) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const ringDur = isFinal ? (perfect ? 0.55 : 0.35) : 0.2;
+          this.playTone(now, perfect ? 1560 : 1240, ringDur, 'triangle', 0.38);
+          this.playTone(now, perfect ? 2340 : 1860, ringDur * 0.9, 'sine', 0.3);
+          if (perfect && isFinal) {
+            this.playTone(now + 0.015, 3120, 0.45, 'sine', 0.22);
+          }
+          this.playKick(now);
+        }
+
+        // 通常ガード「ガッ！」（GOOD防御：被弾は防ぐが反撃不可）
+        playGuardBlock() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 520, 0.14, 'triangle', 0.3, 300);
+          this.playTone(now, 840, 0.12, 'square', 0.14, 600);
+        }
+
+        // 敵のガード＆切り返し予告「ガキィン！」
+        playEnemyGuard() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 620, 0.32, 'sawtooth', 0.28, 420);
+          this.playTone(now, 1280, 0.35, 'square', 0.2);
+          this.playTone(now + 0.04, 1680, 0.22, 'triangle', 0.22, 1120);
+          this.playKick(now);
+        }
+
+        // 反撃斬撃（単発・連撃中間段・連撃フィニッシュで音色とピッチを演出）
+        playSlash(perfect = true, isFinal = true, stepIndex = 0) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          const pitchMult = 1 + stepIndex * 0.14;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2400 * pitchMult, now);
+          filter.frequency.exponentialRampToValueAtTime(420, now + (isFinal ? 0.24 : 0.14));
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(isFinal ? (perfect ? 0.52 : 0.38) : 0.34, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + (isFinal ? (perfect ? 0.34 : 0.24) : 0.16));
+          src.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.masterGain);
+          src.start(now);
+          src.stop(now + (isFinal ? 0.36 : 0.18));
+
+          if (isFinal) {
+            this.playKick(now);
+          }
+          const baseFreq = (perfect ? 880 : 659.25) * pitchMult;
+          const dur = isFinal ? (perfect ? 0.44 : 0.3) : 0.18;
+          this.playTone(now, baseFreq, dur, 'sawtooth', isFinal ? (perfect ? 0.3 : 0.24) : 0.22);
+          if (perfect) {
+            this.playTone(now, 1318.5 * pitchMult, isFinal ? 0.48 : 0.2, 'triangle', isFinal ? 0.28 : 0.2);
+            if (isFinal) {
+              this.playTone(now + 0.03, 1760 * pitchMult, 0.36, 'sine', 0.2);
+            }
+          }
+        }
+
+        // 被弾音
+        playHitDamage() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 180, 0.24, 'sawtooth', 0.36, 55);
+          this.playTone(now, 120, 0.28, 'square', 0.24, 40);
+        }
+
+        // 裏ボス一撃必殺の重衝撃＆画面外へ吹き飛ぶ「ドゴォン…ヒュゥゥン☆」音
+        playOneShotImpact() {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 150, 0.38, 'sawtooth', 0.48, 32);
+          this.playTone(now, 95, 0.42, 'square', 0.34, 28);
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1200, now);
+          filter.frequency.exponentialRampToValueAtTime(160, now + 0.35);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.45, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(now);
+          src.stop(now + 0.38);
+        }
+
+        playBlownAway() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // 猛スピードで吹き飛ぶヒューン音
+          this.playTone(now, 980, 0.65, 'sine', 0.24, 180);
+          this.playTone(now + 0.04, 1420, 0.55, 'triangle', 0.14, 260);
+          // 画面外でキラッ☆と消える星音
+          this.playTone(now + 0.68, 2093, 0.22, 'sine', 0.2, 2637);
+          this.playTone(now + 0.72, 2637, 0.28, 'triangle', 0.16, 3136);
+        }
+
+        // 空振り・よろけ音
+        playWhiff() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 260, 0.14, 'triangle', 0.22, 130);
+        }
+
+        // 倒れる着地音「ドサッ！」
+        playKoThud() {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          this.playTone(now, 110, 0.3, 'sine', 0.48, 32);
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 380;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.35, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.masterGain);
+          src.start(timeOrNow(now));
+          src.stop(now + 0.26);
+        }
+
+        // 勝利 / 敗北ファンファーレ
+        playFanfare(win = true) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = win ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 311.13, 261.63];
+          notes.forEach((f, i) => {
+            this.playTone(now + i * 0.13, f, i === notes.length - 1 ? 0.55 : 0.18, 'triangle', 0.24);
+          });
+        }
+      }
+
+      function timeOrNow(t) {
+        return Math.max(0, t);
+      }
+
+      const sound = new SoundEngine();
+
+      // ============================================================
+      // 3. DOM要素参照とレスポンシブCanvas管理
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvasWrap');
+
+      const ui = {
+        stageNameHud: document.getElementById('stageNameHud'),
+        enemyNameHud: document.getElementById('enemyNameHud'),
+        scoreHud: document.getElementById('scoreHud'),
+        comboHud: document.getElementById('comboHud'),
+        comboPill: document.getElementById('comboPill'),
+        endlessBestTag: document.getElementById('endlessBestTag'),
+        playerHpText: document.getElementById('playerHpText'),
+        enemyHpText: document.getElementById('enemyHpText'),
+        playerHpBar: document.getElementById('playerHpBar'),
+        enemyHpBar: document.getElementById('enemyHpBar'),
+        actionBtn: document.getElementById('actionBtn'),
+        stageList: document.getElementById('stageList'),
+        unlockToast: document.getElementById('unlockToast'),
+        secretUnlockBanner: document.getElementById('secretUnlockBanner'),
+        titleOverlay: document.getElementById('titleOverlay'),
+        guideOverlay: document.getElementById('guideOverlay'),
+        settingsOverlay: document.getElementById('settingsOverlay'),
+        pauseOverlay: document.getElementById('pauseOverlay'),
+        resultOverlay: document.getElementById('resultOverlay'),
+        volRange: document.getElementById('volRange'),
+        volValText: document.getElementById('volValText'),
+        offsetRange: document.getElementById('offsetRange'),
+        offsetValText: document.getElementById('offsetValText'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultSub: document.getElementById('resultSub'),
+        resultRank: document.getElementById('resultRank'),
+        resScore: document.getElementById('resScore'),
+        resCombo: document.getElementById('resCombo'),
+        resHit: document.getElementById('resHit'),
+        resMiss: document.getElementById('resMiss'),
+        nextStageBtn: document.getElementById('nextStageBtn')
+      };
+
+      let viewW = 800;
+      let viewH = 450;
+
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        viewW = Math.max(300, Math.floor(rect.width));
+        viewH = Math.max(200, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // ============================================================
+      // 4. ゲーム状態オブジェクト
+      // ============================================================
+      const game = {
+        mode: 'stage', // 'stage' | 'endless'
+        stageIndex: 0,
+        endlessWave: 1,
+        currentStageConfig: STAGES[0],
+        waveTookDamage: false,
+        bestEndlessWave: 0,
+        bestEndlessScore: 0,
+        stageRanks: new Array(STAGES.length).fill(null),
+        bossPhase2: false,
+        unlockToastTimer: null,
+        running: false,
+        paused: false,
+        phase: 'idle', // 'idle' | 'battle' | 'finishing' | 'result'
+        bpm: 104,
+        secPerBeat: 60 / 104,
+        offsetSec: 0,
+
+        songStartTime: 0,
+        nextHalfBeatTime: 0,
+        currentHalfBeat: 0,
+        schedulerTimer: null,
+
+        playerHp: 100,
+        playerMaxHp: 100,
+        enemyHp: 150,
+        enemyMaxHp: 150,
+
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        justCount: 0,
+        goodCount: 0,
+        missCount: 0,
+
+        turnCounter: 0,
+        turnStates: {},
+        scheduledCues: [],
+        pendingEvents: [],
+        lastAttackType: null,
+        lastActionGraceUntil: 0,
+
+        // プレイヤーのよろけ状態（操作ミスで硬直＆ガード判定縮小）
+        playerStagger: {
+          timer: 0,
+          lockout: 0
+        },
+
+        // キャラクターアニメーション状態
+        playerAnim: {
+          state: 'idle', // 'idle' | 'guard' | 'parry' | 'slash' | 'hurt' | 'stagger' | 'win' | 'ko'
+          timer: 0,
+          slashDir: 0,
+          koProgress: 0,
+          koThudPlayed: false,
+          blownAway: false,
+          blownStarFired: false
+        },
+        enemyAnim: {
+          state: 'idle', // 'idle' | 'windup' | 'charge' | 'attack' | 'stagger' | 'flinch' | 'hurt' | 'guard' | 'win' | 'ko'
+          timer: 0,
+          staggerPhase: 0,
+          koProgress: 0,
+          koThudPlayed: false
+        },
+
+        // ヒットストップ（音声クロックは止めずビジュアルのみ完全停止＋ズーム＋集中線）
+        hitstop: {
+          timer: 0,
+          maxTimer: 0,
+          zoom: 0,
+          intensity: 0,
+          showSpeedLines: false,
+          focusX: 0.5,
+          onEnd: null
+        },
+
+        // 演出用エフェクト（画面白フラッシュは敵撃破時のみ！）
+        shake: 0,
+        flash: 0,
+        damageVignette: 0,
+        beatPulse: 0,
+        judgePopup: { text: '', color: '#fde047', timer: 0, maxTimer: 0.7 },
+        cueBanner: { text: '', color: '#38bdf8', timer: 0 },
+        staggerCallout: { text: '', timer: 0 },
+        particles: [],
+        shockwaves: [],
+        slashMarks: [],
+        damageNumbers: [],
+        finishTimer: 0,
+        finishPlayerWon: false
+      };
+
+      // ============================================================
+      // 5. ステージ選択UIの生成とエフェクト発生ヘルパー
+      // ============================================================
+      function getCurrentStage() {
+        return game.currentStageConfig || STAGES[game.stageIndex];
+      }
+
+      function loadEndlessRecords() {
+        try {
+          game.bestEndlessWave = Number(localStorage.getItem('rhythm_kakin_best_wave') || 0);
+          game.bestEndlessScore = Number(localStorage.getItem('rhythm_kakin_best_score') || 0);
+        } catch (e) {
+          game.bestEndlessWave = 0;
+          game.bestEndlessScore = 0;
+        }
+        updateEndlessRecordUI();
+      }
+
+      function saveEndlessRecords() {
+        let isNew = false;
+        if (game.endlessWave > game.bestEndlessWave) {
+          game.bestEndlessWave = game.endlessWave;
+          isNew = true;
+        }
+        if (game.score > game.bestEndlessScore) {
+          game.bestEndlessScore = game.score;
+          isNew = true;
+        }
+        try {
+          localStorage.setItem('rhythm_kakin_best_wave', String(game.bestEndlessWave));
+          localStorage.setItem('rhythm_kakin_best_score', String(game.bestEndlessScore));
+        } catch (e) {
+          // ストレージ無効環境では無視
+        }
+        updateEndlessRecordUI();
+        return isNew;
+      }
+
+      function updateEndlessRecordUI() {
+        if (!ui.endlessBestTag) return;
+        ui.endlessBestTag.textContent = game.bestEndlessWave > 0
+          ? `BEST WAVE ${game.bestEndlessWave}`
+          : 'NEW CHALLENGE';
+      }
+
+      function isFeverActive() {
+        return game.combo >= 8;
+      }
+
+      const RANK_ORDER = { C: 1, B: 2, A: 3, S: 4 };
+
+      function loadStageRanks() {
+        try {
+          const raw = localStorage.getItem('rhythm_kakin_stage_ranks');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              for (let i = 0; i < STAGES.length; i++) {
+                const r = parsed[i];
+                game.stageRanks[i] = RANK_ORDER[r] ? r : null;
+              }
+            }
+          }
+        } catch (e) {
+          game.stageRanks = new Array(STAGES.length).fill(null);
+        }
+      }
+
+      function saveStageRank(stageIdx, rank) {
+        if (!RANK_ORDER[rank]) return false;
+        const wasUnlocked = isSecretBossUnlocked();
+        const prev = game.stageRanks[stageIdx];
+        if (!prev || RANK_ORDER[rank] > RANK_ORDER[prev]) {
+          game.stageRanks[stageIdx] = rank;
+          try {
+            localStorage.setItem('rhythm_kakin_stage_ranks', JSON.stringify(game.stageRanks));
+          } catch (e) {
+            // ストレージ無効環境では無視
+          }
+        }
+        return !wasUnlocked && isSecretBossUnlocked();
+      }
+
+      function getSRankCount() {
+        let count = 0;
+        for (let i = 0; i < NORMAL_STAGE_COUNT; i++) {
+          if (game.stageRanks[i] === 'S') count++;
+        }
+        return count;
+      }
+
+      function isSecretBossUnlocked() {
+        return getSRankCount() >= NORMAL_STAGE_COUNT;
+      }
+
+      function showUnlockToast(msg) {
+        if (!ui.unlockToast) return;
+        ui.unlockToast.textContent = msg;
+        ui.unlockToast.classList.add('show');
+        if (game.unlockToastTimer) clearTimeout(game.unlockToastTimer);
+        game.unlockToastTimer = setTimeout(() => {
+          ui.unlockToast.textContent = '';
+          ui.unlockToast.classList.remove('show');
+        }, 2800);
+      }
+
+      function buildStageList() {
+        ui.stageList.innerHTML = '';
+        const secretUnlocked = isSecretBossUnlocked();
+        const sCount = getSRankCount();
+        if (!secretUnlocked && game.stageIndex === SECRET_BOSS_INDEX) {
+          game.stageIndex = 0;
+        }
+
+        STAGES.forEach((st, idx) => {
+          const isNormalBoss = idx === NORMAL_STAGE_COUNT - 1;
+          const isSecret = Boolean(st.isSecretBoss);
+          const locked = isSecret && !secretUnlocked;
+          const rank = game.stageRanks[idx];
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stage-card'
+            + (idx === game.stageIndex && !locked ? ' selected' : '')
+            + (isNormalBoss ? ' boss-card' : '')
+            + (isSecret ? (locked ? ' secret-locked' : ' secret-unlocked') : '');
+
+          const badgeText = isSecret
+            ? (locked ? '🔒 EX' : '👁️ EX')
+            : (isNormalBoss ? '👑 S7' : `S${idx + 1}`);
+          const badgeBg = isSecret
+            ? (locked ? '#64748b' : '#f43f5e')
+            : st.theme.enemyAccent;
+          const badgeColor = isSecret && !locked ? '#ffffff' : '#0f172a';
+          const titleLabel = locked ? '？？？' : st.enemyName;
+          const metaLabel = locked
+            ? `全S解放 (${sCount}/${NORMAL_STAGE_COUNT})`
+            : (isSecret
+              ? `BPM ${st.bpm}+ / 被弾即死`
+              : `BPM ${st.bpm} / HP ${st.enemyMaxHp}`);
+          const rankHtml = rank
+            ? `<span class="stage-rank-badge rank-${rank}">${rank}</span>`
+            : '';
+
+          btn.innerHTML = `
+            <div class="stage-card-head">
+              <span class="stage-num-badge" style="background:${badgeBg};color:${badgeColor};">${badgeText}</span>
+              <span class="stage-enemy-label">${titleLabel}</span>
+            </div>
+            <div class="stage-card-foot">
+              <div class="stage-meta">${metaLabel}</div>
+              ${rankHtml}
+            </div>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (locked) {
+              showUnlockToast(`🔒 全7ステージをSランククリアで裏ボス解放！（現在 S: ${sCount}/${NORMAL_STAGE_COUNT}）`);
+              return;
+            }
+            game.stageIndex = idx;
+            buildStageList();
+          });
+          ui.stageList.appendChild(btn);
+        });
+      }
+
+      function updateHud() {
+        const st = getCurrentStage();
+        ui.stageNameHud.textContent = st.name;
+        ui.enemyNameHud.textContent = `${st.enemyName} ⚔️`;
+        ui.scoreHud.textContent = game.score.toLocaleString();
+        const fever = isFeverActive();
+        ui.comboHud.textContent = fever ? `${game.combo} 🔥` : game.combo;
+        if (ui.comboPill) {
+          ui.comboPill.classList.toggle('fever-active', fever);
+        }
+
+        ui.playerHpText.textContent = `${Math.max(0, Math.ceil(game.playerHp))} / ${game.playerMaxHp}`;
+        ui.enemyHpText.textContent = `${Math.max(0, Math.ceil(game.enemyHp))} / ${game.enemyMaxHp}`;
+
+        const pPct = Math.max(0, (game.playerHp / game.playerMaxHp) * 100);
+        const ePct = Math.max(0, (game.enemyHp / game.enemyMaxHp) * 100);
+        ui.playerHpBar.style.width = `${pPct}%`;
+        ui.playerHpBar.classList.toggle('danger', pPct <= 35);
+        ui.enemyHpBar.style.width = `${ePct}%`;
+      }
+
+      function showJudge(text, color) {
+        game.judgePopup = { text, color, timer: 0.72, maxTimer: 0.72 };
+      }
+
+      function spawnSparks(x, y, color, count = 16, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (120 + Math.random() * 290) * speedScale;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            size: 3 + Math.random() * 5.5,
+            color,
+            life: 0.34 + Math.random() * 0.34,
+            maxLife: 0.68,
+            gravity: 540
+          });
+        }
+      }
+
+      function spawnDust(x, y, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI * Math.random();
+          const speed = 50 + Math.random() * 140;
+          game.particles.push({
+            x: x + (Math.random() - 0.5) * 40,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            size: 8 + Math.random() * 12,
+            color: 'rgba(226, 232, 240, 0.75)',
+            life: 0.45 + Math.random() * 0.3,
+            maxLife: 0.75,
+            gravity: 160
+          });
+        }
+      }
+
+      // 局所ヒット演出（画面フラッシュの代わりに斬撃線・十字閃光・ガード光輪を描く）
+      function spawnImpactMark(x, y, type, color, size = 1.0, angle = -0.55) {
+        const life = type === 'cross' ? 0.38 : (type === 'parryStar' ? 0.32 : 0.28);
+        game.slashMarks.push({
+          x,
+          y,
+          type, // 'slash' | 'cross' | 'parryStar' | 'hitBurst'
+          color,
+          size,
+          angle,
+          life,
+          maxLife: life
+        });
+      }
+
+      // 飛び出すダメージ数値ポップアップ
+      function spawnDamageNumber(x, y, amount, color = '#ff4d6d', isCrit = false) {
+        game.damageNumbers.push({
+          x: x + (Math.random() - 0.5) * 26,
+          y,
+          vx: (Math.random() - 0.5) * 55,
+          vy: isCrit ? -185 : -145,
+          text: `-${amount}`,
+          color,
+          scale: isCrit ? 1.32 : 1.0,
+          life: 0.78,
+          maxLife: 0.78
+        });
+      }
+
+      // ============================================================
+      // 6. ゲーム開始・停止・リズムスケジューラ（Lookahead）
+      // ============================================================
+      function stopScheduler() {
+        if (game.schedulerTimer !== null) {
+          clearInterval(game.schedulerTimer);
+          game.schedulerTimer = null;
+        }
+      }
+
+      function getCurrentBeat() {
+        if (!sound.ctx || !game.running) return 0;
+        return (sound.ctx.currentTime - game.songStartTime) / game.secPerBeat;
+      }
+
+      function startStage(stageIdx) {
+        game.mode = 'stage';
+        game.stageIndex = stageIdx;
+        game.endlessWave = 1;
+        startBattleWithConfig(STAGES[stageIdx], true);
+      }
+
+      function startEndless() {
+        game.mode = 'endless';
+        game.endlessWave = 1;
+        const cfg = generateEndlessWaveConfig(1);
+        startBattleWithConfig(cfg, true);
+      }
+
+      function startBattleWithConfig(st, resetPlayerStats = true) {
+        sound.init();
+        game.currentStageConfig = st;
+        game.bpm = st.bpm;
+        game.secPerBeat = 60 / st.bpm;
+
+        game.phase = 'battle';
+        game.waveTookDamage = false;
+        game.bossPhase2 = false;
+        if (resetPlayerStats) {
+          game.playerMaxHp = 100;
+          game.playerHp = 100;
+          game.score = 0;
+          game.combo = 0;
+          game.maxCombo = 0;
+          game.justCount = 0;
+          game.goodCount = 0;
+          game.missCount = 0;
+        }
+        game.enemyMaxHp = st.enemyMaxHp;
+        game.enemyHp = st.enemyMaxHp;
+
+        game.turnCounter = 0;
+        game.turnStates = {};
+        game.scheduledCues = [];
+        game.pendingEvents = [];
+        game.lastAttackType = null;
+        game.lastActionGraceUntil = 0;
+
+        game.playerStagger = { timer: 0, lockout: 0 };
+        game.playerAnim = {
+          state: 'idle',
+          timer: 0,
+          slashDir: 0,
+          koProgress: 0,
+          koThudPlayed: false,
+          blownAway: false,
+          blownStarFired: false
+        };
+        game.enemyAnim = { state: 'idle', timer: 0, staggerPhase: 0, koProgress: 0, koThudPlayed: false };
+        game.hitstop = { timer: 0, maxTimer: 0, zoom: 0, intensity: 0, showSpeedLines: false, focusX: 0.5, onEnd: null };
+
+        game.shake = 0;
+        game.flash = 0;
+        game.damageVignette = 0;
+        game.beatPulse = 0;
+        game.judgePopup = { text: '', color: '#fde047', timer: 0, maxTimer: 0.7 };
+        game.cueBanner = {
+          text: game.mode === 'endless'
+            ? `♾️ WAVE ${game.endlessWave}: ${st.enemyName} (BPM ${st.bpm})`
+            : (st.isSecretBoss
+              ? `👁️ 裏ボス降臨：${st.enemyName}（被弾＝一撃即死！）`
+              : `${st.enemyName} があらわれた！`),
+          color: st.isSecretBoss ? '#f43f5e' : '#fde047',
+          timer: 2.0
+        };
+        game.staggerCallout = { text: '', timer: 0 };
+        game.particles = [];
+        game.shockwaves = [];
+        game.slashMarks = [];
+        game.damageNumbers = [];
+        game.finishTimer = 0;
+
+        ui.titleOverlay.classList.add('hidden');
+        ui.guideOverlay.classList.add('hidden');
+        ui.settingsOverlay.classList.add('hidden');
+        ui.pauseOverlay.classList.add('hidden');
+        ui.resultOverlay.classList.add('hidden');
+
+        updateHud();
+
+        // スケジューラ開始（最初のステージ・Wave 1はゆったり開始）
+        stopScheduler();
+        game.running = true;
+        game.paused = false;
+        game.songStartTime = sound.ctx.currentTime + 0.15;
+        game.nextHalfBeatTime = game.songStartTime;
+        game.currentHalfBeat = 0;
+
+        enqueueEnemyTurn(st.relaxedNormal ? 2.0 : 3.0);
+
+        game.schedulerTimer = setInterval(schedulerTick, 25);
+      }
+
+      // エンドレスモード：敵を撃破したら回復＋BPMアップして次のWaveへシームレス移行！
+      function advanceEndlessWave() {
+        const clearedWave = game.endlessWave;
+        const noDmgBonus = game.waveTookDamage ? 0 : 12;
+        const healAmt = 26 + noDmgBonus;
+        const prevHp = game.playerHp;
+        game.playerHp = Math.min(game.playerMaxHp, game.playerHp + healAmt);
+        const actualHeal = Math.round(game.playerHp - prevHp);
+
+        game.score += clearedWave * 1000 + (noDmgBonus > 0 ? 500 : 0);
+        game.endlessWave++;
+        saveEndlessRecords();
+
+        const nextCfg = generateEndlessWaveConfig(game.endlessWave);
+        sound.playWaveUp();
+        startBattleWithConfig(nextCfg, false);
+
+        const healText = actualHeal > 0 ? ` HP+${actualHeal}回復！` : ' HP満タン！';
+        game.cueBanner = {
+          text: `🔥 WAVE ${game.endlessWave}！ BPM ${nextCfg.bpm}へ加速！${healText}`,
+          color: '#4ade80',
+          timer: 2.1
+        };
+      }
+
+      // リアルタイムBPM変更（裏ボス第二形態の加速用・音ズレなし）
+      function shiftBattleBpm(newBpm) {
+        if (!sound.ctx || !game.running) return;
+        const now = sound.ctx.currentTime;
+        const curBeat = (now - game.songStartTime) / game.secPerBeat;
+        const newSpb = 60 / newBpm;
+        game.bpm = newBpm;
+        game.secPerBeat = newSpb;
+        game.songStartTime = now - curBeat * newSpb;
+        game.nextHalfBeatTime = game.songStartTime + game.currentHalfBeat * (newSpb * 0.5);
+      }
+
+      function schedulerTick() {
+        if (!game.running || game.paused || !sound.ctx) return;
+
+        const lookAhead = 0.12;
+        const now = sound.ctx.currentTime;
+        const st = getCurrentStage();
+        const halfBeatSec = game.secPerBeat * 0.5;
+
+        // 1) BGMビートを先読みスケジュール
+        while (game.nextHalfBeatTime < now + lookAhead) {
+          const hb = game.currentHalfBeat;
+          const t = game.nextHalfBeatTime;
+
+          if (game.phase === 'battle') {
+            const stepInBar = hb % 8;
+            if (stepInBar === 0 || stepInBar === 4) {
+              sound.playKick(t);
+            }
+            if (stepInBar === 2 || stepInBar === 6) {
+              sound.playSnare(t);
+            }
+            sound.playHiHat(t, stepInBar % 2 === 1);
+
+            if (stepInBar % 2 === 0) {
+              const melodyIdx = Math.floor(hb / 2) % st.melody.length;
+              const mFreq = st.melody[melodyIdx];
+              if (mFreq > 0) {
+                sound.playMelody(t, mFreq);
+                sound.playBass(t, mFreq * 0.25);
+              } else {
+                sound.playBass(t, 130.81);
+              }
+            }
+          }
+
+          game.nextHalfBeatTime += halfBeatSec;
+          game.currentHalfBeat++;
+        }
+
+        // 2) 予約された予告音（Audio）とビジュアル演出をスケジュール
+        for (const cue of game.scheduledCues) {
+          if (cue.fired) continue;
+          const cueTime = game.songStartTime + cue.beat * game.secPerBeat;
+          if (cueTime <= now + lookAhead) {
+            cue.fired = true;
+            if (cue.audioFn && game.phase === 'battle') {
+              cue.audioFn(Math.max(now, cueTime));
+            }
+            const delayMs = Math.max(0, (cueTime - now) * 1000);
+            if (cue.visualFn) {
+              setTimeout(() => {
+                if (game.running && !game.paused && game.phase === 'battle') {
+                  cue.visualFn();
+                }
+              }, delayMs);
+            }
+          }
+        }
+
+        if (game.scheduledCues.length > 60) {
+          game.scheduledCues = game.scheduledCues.filter(c => !c.fired);
+        }
+      }
+
+      // ============================================================
+      // 7. 敵の攻撃パターン生成・カウンター＆鍔迫り合いロジック
+      // ============================================================
+      function pickAttackType(stage) {
+        const list = (stage.isSecretBoss && game.bossPhase2 && stage.phase2Attacks)
+          ? stage.phase2Attacks
+          : stage.attacks;
+        if (list.length === 1) return list[0];
+        let chosen = list[Math.floor(Math.random() * list.length)];
+        if (chosen === game.lastAttackType && Math.random() < 0.55) {
+          chosen = list[Math.floor(Math.random() * list.length)];
+        }
+        game.lastAttackType = chosen;
+        return chosen;
+      }
+
+      function enqueueEnemyTurn(requestedStartBeat) {
+        if (game.phase !== 'battle') return;
+
+        const st = getCurrentStage();
+        const spb = game.secPerBeat;
+        const curBeat = getCurrentBeat();
+
+        let startBeat = Math.max(requestedStartBeat, Math.ceil(curBeat));
+        if (startBeat - curBeat < 0.35) {
+          startBeat += 1.0;
+        }
+
+        const turnId = ++game.turnCounter;
+        const attackType = pickAttackType(st);
+
+        const addCue = (beat, audioFn, visualFn) => {
+          game.scheduledCues.push({ beat, turnId, audioFn, visualFn, fired: false });
+        };
+
+        const addParry = (beat, isRiposte = false, hitDamage = 32) => {
+          game.pendingEvents.push({
+            beat,
+            type: 'parry',
+            turnId,
+            attackType,
+            isRiposte,
+            damage: hitDamage + (st.dmgBonus || 0),
+            clashChain: 0,
+            judged: false
+          });
+          addCue(
+            beat,
+            (t) => sound.playEnemySwing(t),
+            () => {
+              if (game.enemyAnim.state !== 'stagger' && game.enemyAnim.state !== 'hurt' && game.enemyAnim.state !== 'ko') {
+                game.enemyAnim.state = 'attack';
+                game.enemyAnim.timer = 0.22;
+              }
+            }
+          );
+        };
+
+        if (attackType === 'normal') {
+          if (st.relaxedNormal) {
+            addCue(
+              startBeat + 1.0,
+              (t) => sound.playCueNormal(t),
+              () => {
+                game.enemyAnim.state = 'windup';
+                game.enemyAnim.timer = spb * 1.85;
+                game.cueBanner = { text: '構え！', color: '#38bdf8', timer: spb * 1.4 };
+              }
+            );
+            addParry(startBeat + 3.0, false, 32);
+          } else {
+            addCue(
+              startBeat + 0.5,
+              (t) => sound.playCueNormal(t),
+              () => {
+                game.enemyAnim.state = 'windup';
+                game.enemyAnim.timer = spb * 0.48;
+                game.cueBanner = { text: '構え！', color: '#38bdf8', timer: spb * 0.65 };
+              }
+            );
+            addParry(startBeat + 1.0, false, 32);
+          }
+          game.turnStates[turnId] = { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'offbeat') {
+          addCue(
+            startBeat + 1.0,
+            (t) => sound.playCueOffbeat(t),
+            () => {
+              game.enemyAnim.state = 'windup';
+              game.enemyAnim.timer = spb * 1.45;
+              game.cueBanner = { text: '！ウラ', color: '#facc15', timer: spb * 1.5 };
+            }
+          );
+          addParry(startBeat + 2.5, false, 32);
+          game.turnStates[turnId] = { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'offbeat_double') {
+          addCue(
+            startBeat + 1.0,
+            (t) => {
+              sound.playCueOffbeat(t);
+              sound.playCueOffbeat(t + spb * 0.25);
+            },
+            () => {
+              game.enemyAnim.state = 'windup';
+              game.enemyAnim.timer = spb * 1.45;
+              game.cueBanner = { text: '！ウラ2連', color: '#facc15', timer: spb * 2.2 };
+            }
+          );
+          addParry(startBeat + 2.5, false, 32);
+          addParry(startBeat + 3.5, false, 32);
+          game.turnStates[turnId] = { total: 2, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'charge') {
+          addCue(
+            startBeat + 1.0,
+            (t) => sound.playCueCharge(t, spb * 1.6),
+            () => {
+              game.enemyAnim.state = 'charge';
+              game.enemyAnim.timer = spb * 1.95;
+              game.cueBanner = { text: 'ため！！', color: '#f87171', timer: spb * 1.9 };
+            }
+          );
+          addParry(startBeat + 3.0, false, 42);
+          game.turnStates[turnId] = { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'feint') {
+          addCue(
+            startBeat + 1.0,
+            (t) => sound.playCueNormal(t),
+            () => {
+              game.enemyAnim.state = 'windup';
+              game.enemyAnim.timer = spb * 0.95;
+              game.cueBanner = { text: '構え…！？', color: '#38bdf8', timer: spb * 0.9 };
+            }
+          );
+          addCue(
+            startBeat + 2.0,
+            (t) => sound.playCueFeint(t),
+            () => {
+              game.enemyAnim.state = 'feint';
+              game.enemyAnim.timer = spb * 0.95;
+              game.cueBanner = { text: '！？フェイント！待て！', color: '#fb923c', timer: spb * 1.1 };
+            }
+          );
+          addParry(startBeat + 3.0, false, 36);
+          game.turnStates[turnId] = { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'feint_double') {
+          addCue(
+            startBeat + 1.0,
+            (t) => sound.playCueNormal(t),
+            () => {
+              game.enemyAnim.state = 'windup';
+              game.enemyAnim.timer = spb * 0.95;
+              game.cueBanner = { text: '構え…！？', color: '#38bdf8', timer: spb * 0.9 };
+            }
+          );
+          addCue(
+            startBeat + 2.0,
+            (t) => {
+              sound.playCueFeint(t);
+              sound.playCueFlurry(t + spb * 0.25, 1);
+            },
+            () => {
+              game.enemyAnim.state = 'feint';
+              game.enemyAnim.timer = spb * 0.95;
+              game.cueBanner = { text: '！？フェイント2連！！', color: '#fb923c', timer: spb * 1.6 };
+            }
+          );
+          addParry(startBeat + 3.0, false, 36);
+          addParry(startBeat + 3.5, false, 36);
+          game.turnStates[turnId] = { total: 2, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'offbeat_flurry3') {
+          addCue(
+            startBeat + 1.0,
+            (t) => {
+              sound.playCueOffbeat(t);
+              sound.playCueOffbeat(t + spb * 0.2);
+              sound.playCueOffbeat(t + spb * 0.4);
+            },
+            () => {
+              game.enemyAnim.state = 'windup';
+              game.enemyAnim.timer = spb * 1.45;
+              game.cueBanner = { text: '！！！ウラ3連打', color: '#facc15', timer: spb * 2.5 };
+            }
+          );
+          addParry(startBeat + 2.5, false, 34);
+          addParry(startBeat + 3.0, false, 34);
+          addParry(startBeat + 3.5, false, 34);
+          game.turnStates[turnId] = { total: 3, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'charge_feint') {
+          addCue(
+            startBeat + 1.0,
+            (t) => sound.playCueCharge(t, spb * 1.3),
+            () => {
+              game.enemyAnim.state = 'charge';
+              game.enemyAnim.timer = spb * 1.45;
+              game.cueBanner = { text: 'ため……！？', color: '#f87171', timer: spb * 1.4 };
+            }
+          );
+          addCue(
+            startBeat + 2.5,
+            (t) => {
+              sound.playCueFeint(t);
+              sound.playCueOffbeat(t + spb * 0.12);
+            },
+            () => {
+              game.enemyAnim.state = 'feint';
+              game.enemyAnim.timer = spb * 0.95;
+              game.cueBanner = { text: '！？溜めフェイント・ウラ！！', color: '#f43f5e', timer: spb * 1.1 };
+            }
+          );
+          addParry(startBeat + 3.5, false, 46);
+          game.turnStates[turnId] = { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'divine_flurry5') {
+          for (let i = 0; i < 5; i++) {
+            addCue(
+              startBeat + 1.0 + i * 0.2,
+              (t) => sound.playCueFlurry(t, i),
+              i === 0 ? () => {
+                game.enemyAnim.state = 'charge';
+                game.enemyAnim.timer = spb * 1.85;
+                game.cueBanner = { text: '！！！！！神速5連打', color: '#f43f5e', timer: spb * 3.8 };
+              } : null
+            );
+          }
+          for (let i = 0; i < 5; i++) {
+            addParry(startBeat + 3.0 + i * 0.5, false, 34);
+          }
+          game.turnStates[turnId] = { total: 5, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+
+        } else if (attackType === 'flurry2' || attackType === 'flurry3' || attackType === 'flurry4') {
+          const count = attackType === 'flurry4' ? 4 : (attackType === 'flurry3' ? 3 : 2);
+          const marks = '！'.repeat(count);
+
+          for (let i = 0; i < count; i++) {
+            addCue(
+              startBeat + 1.0 + i * 0.25,
+              (t) => sound.playCueFlurry(t, i),
+              i === 0 ? () => {
+                game.enemyAnim.state = 'windup';
+                game.enemyAnim.timer = spb * 1.1;
+                game.cueBanner = { text: `${marks}${count}連打`, color: '#d8b4fe', timer: spb * (1.2 + count * 0.45) };
+              } : null
+            );
+          }
+
+          for (let i = 0; i < count; i++) {
+            addParry(startBeat + 2.0 + i * 0.5, false, 32);
+          }
+
+          game.turnStates[turnId] = { total: count, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+        }
+      }
+
+      // ガードした攻撃種別に応じた反撃回数（長溜め・2連打・フェイント＝2発、3〜4連打・裏ボス技＝3発、神速5連打＝4発）
+      function getCounterCount(attackType) {
+        if (attackType === 'divine_flurry5') return 4;
+        if (
+          attackType === 'flurry3'
+          || attackType === 'flurry4'
+          || attackType === 'feint_double'
+          || attackType === 'offbeat_flurry3'
+          || attackType === 'charge_feint'
+        ) return 3;
+        if (attackType === 'charge' || attackType === 'flurry2' || attackType === 'offbeat_double' || attackType === 'feint') return 2;
+        return 1;
+      }
+
+      // 反撃フェーズ開始
+      function startCounterPhase(lastParryBeat, turnId, clashChain = 0, attackType = 'normal', overrideCount = null) {
+        const st = getCurrentStage();
+        const counterCount = overrideCount !== null ? overrideCount : getCounterCount(attackType);
+        const counterBeat = lastParryBeat + 1.0;
+        const lastCounterBeat = counterBeat + (counterCount - 1) * 0.5;
+
+        let bannerText = 'よろけ！ 即反撃！！';
+        let bannerColor = '#4ade80';
+        if (clashChain > 0) {
+          bannerText = '切り返し弾き！ 大反撃！！';
+          bannerColor = '#fde047';
+        } else if (counterCount >= 4) {
+          bannerText = '神をも斬る！ 4連反撃！！';
+          bannerColor = '#f43f5e';
+        } else if (counterCount >= 3) {
+          bannerText = '大よろけ！ 3連反撃！！';
+          bannerColor = '#fde047';
+        } else if (counterCount === 2) {
+          bannerText = '大よろけ！ 2連反撃！！';
+          bannerColor = '#4ade80';
+        }
+
+        const totalSpanBeats = 1.0 + (counterCount - 1) * 0.5;
+        game.cueBanner = {
+          text: bannerText,
+          color: bannerColor,
+          timer: game.secPerBeat * Math.max(0.95, totalSpanBeats * 0.9)
+        };
+        game.staggerCallout = {
+          text: (clashChain > 0 || counterCount > 1) ? '大よろけ！' : 'よろけ！',
+          timer: game.secPerBeat * (1.1 + (counterCount - 1) * 0.55)
+        };
+
+        for (let i = 0; i < counterCount; i++) {
+          game.pendingEvents.push({
+            beat: counterBeat + i * 0.5,
+            type: 'counter',
+            turnId,
+            clashChain,
+            counterIndex: i,
+            counterTotal: counterCount,
+            judged: false
+          });
+        }
+
+        const tState = game.turnStates[turnId];
+        if (tState && !tState.nextScheduled) {
+          tState.nextScheduled = true;
+          const nextBaseBeat = Math.ceil(lastCounterBeat) + (st.turnGap || 0);
+          enqueueEnemyTurn(nextBaseBeat);
+        }
+      }
+
+      // 敵がこちらの反撃をガードし、1拍後に切り返してくる！（画面フラッシュなし・紫の局所閃光で表現）
+      function triggerEnemyGuardRiposte(counterEvent) {
+        const nextChain = (counterEvent.clashChain || 0) + 1;
+        const riposteTurnId = ++game.turnCounter;
+        const riposteBeat = counterEvent.beat + 1.0;
+
+        game.scheduledCues = game.scheduledCues.filter(c => c.fired || c.turnId < counterEvent.turnId);
+        game.pendingEvents = game.pendingEvents.filter(e => e.judged || e.turnId < counterEvent.turnId);
+
+        sound.playEnemyGuard();
+        game.playerAnim.state = 'slash';
+        game.playerAnim.slashDir = 0;
+        game.playerAnim.timer = 0.24;
+        game.enemyAnim.state = 'guard';
+        game.enemyAnim.timer = game.secPerBeat * 0.85;
+        game.staggerCallout.timer = 0;
+
+        const hitstopDur = Math.min(0.26, game.secPerBeat * 0.46);
+        game.hitstop = {
+          timer: hitstopDur,
+          maxTimer: hitstopDur,
+          zoom: 0.055,
+          intensity: 5,
+          showSpeedLines: true,
+          focusX: 0.64,
+          onEnd: null
+        };
+
+        game.shake = 5.5;
+        showJudge('敵がガード！ 切り返し！！', '#c084fc');
+        game.cueBanner = {
+          text: nextChain > 1 ? `⚔️ ${nextChain}連続 鍔迫り合い！返せ！` : '⚔️ 敵の切り返し！ 防げ！',
+          color: '#f43f5e',
+          timer: game.secPerBeat * 1.15
+        };
+
+        const clashX = viewW * 0.64;
+        const clashY = viewH * 0.53;
+        spawnSparks(clashX, clashY, '#c084fc', 26, 1.1);
+        spawnImpactMark(clashX, clashY, 'parryStar', '#e879f9', 1.25);
+        game.shockwaves.push({
+          x: clashX,
+          y: clashY,
+          radius: 16,
+          maxRadius: Math.min(viewW, viewH) * 0.30,
+          color: '#c084fc',
+          life: 0.34,
+          maxLife: 0.34
+        });
+
+        game.turnStates[riposteTurnId] = {
+          total: 1,
+          success: 0,
+          justSuccess: 0,
+          nextScheduled: false,
+          clashChain: nextChain
+        };
+
+        const st = getCurrentStage();
+        game.pendingEvents.push({
+          beat: riposteBeat,
+          type: 'parry',
+          turnId: riposteTurnId,
+          attackType: 'normal',
+          isRiposte: true,
+          damage: 34 + (st.dmgBonus || 0),
+          clashChain: nextChain,
+          judged: false
+        });
+
+        game.scheduledCues.push({
+          beat: riposteBeat,
+          turnId: riposteTurnId,
+          fired: false,
+          audioFn: (t) => sound.playEnemySwing(t),
+          visualFn: () => {
+            if (game.enemyAnim.state !== 'stagger' && game.enemyAnim.state !== 'ko') {
+              game.enemyAnim.state = 'attack';
+              game.enemyAnim.timer = 0.22;
+            }
+          }
+        });
+      }
+
+      // 操作ミスによるプレイヤーよろけ
+      function triggerPlayerStagger(reason = 'whiff') {
+        const spb = game.secPerBeat;
+        game.combo = 0;
+        game.playerStagger.timer = Math.max(game.playerStagger.timer, spb * 1.65);
+        game.playerStagger.lockout = Math.max(game.playerStagger.lockout, reason === 'hit' ? 0.22 : 0.17);
+        game.playerAnim.state = reason === 'hit' ? 'hurt' : 'stagger';
+        game.playerAnim.timer = Math.max(game.playerAnim.timer, 0.32);
+      }
+
+      // ============================================================
+      // 8. 勝敗決定シーケンス（倒れる／吹き飛ぶモーション → リザルト）
+      // ============================================================
+      function beginFinishSequence(playerWon) {
+        game.phase = 'finishing';
+        game.finishPlayerWon = playerWon;
+        game.finishTimer = 0;
+        game.scheduledCues = [];
+        game.pendingEvents = [];
+        game.staggerCallout.timer = 0;
+      }
+
+      function startKoCollapse(playerWon) {
+        game.finishTimer = game.playerAnim.blownAway ? 1.85 : 1.75;
+        if (playerWon) {
+          game.enemyAnim.state = 'ko';
+          game.enemyAnim.koProgress = 0;
+          game.enemyAnim.koThudPlayed = false;
+          game.playerAnim.state = 'win';
+          game.playerAnim.timer = 2.0;
+          game.cueBanner = { text: 'K.O.!! 勝利！！', color: '#fde047', timer: 2.0 };
+          sound.playFanfare(true);
+        } else {
+          game.playerAnim.state = 'ko';
+          game.playerAnim.koProgress = 0;
+          game.playerAnim.koThudPlayed = false;
+          game.playerAnim.blownStarFired = false;
+          game.enemyAnim.state = 'win';
+          game.enemyAnim.timer = 2.0;
+          if (game.playerAnim.blownAway) {
+            game.cueBanner = { text: '💥 神罰一撃！！ 吹き飛ばされた！！', color: '#f43f5e', timer: 2.1 };
+            sound.playBlownAway();
+          } else {
+            game.cueBanner = { text: 'やられた… 敗北！', color: '#f87171', timer: 2.0 };
+            sound.playFanfare(false);
+          }
+        }
+      }
+
+      function showResultScreen(playerWon) {
+        game.phase = 'result';
+        game.running = false;
+        stopScheduler();
+
+        const st = getCurrentStage();
+        if (game.mode === 'endless') {
+          const isNewRec = saveEndlessRecords();
+          ui.resultTitle.textContent = isNewRec ? 'NEW RECORD!!' : 'ENDLESS RESULT';
+          ui.resultSub.textContent = `WAVE ${game.endlessWave}（BPM ${st.bpm} / ${st.enemyName}）まで到達！ 最高記録: WAVE ${game.bestEndlessWave}`;
+        } else {
+          ui.resultTitle.textContent = playerWon ? 'STAGE CLEAR!!' : (game.playerAnim.blownAway ? 'BLOWN AWAY...' : 'DEFEAT...');
+          ui.resultSub.textContent = playerWon
+            ? `${st.enemyName} をリズム斬りで撃破した！`
+            : (game.playerAnim.blownAway
+              ? `${st.enemyName} の神罰の一撃で彼方へ吹き飛ばされた…！`
+              : `${st.enemyName} の猛攻に倒れた… もう一度挑戦しよう！`);
+        }
+
+        const totalJudges = Math.max(1, game.justCount + game.goodCount + game.missCount);
+        const acc = (game.justCount + game.goodCount * 0.65) / totalJudges;
+        let rank = 'C';
+        if (game.mode === 'endless') {
+          if (game.endlessWave >= 10) rank = 'S';
+          else if (game.endlessWave >= 6) rank = 'A';
+          else if (game.endlessWave >= 3) rank = 'B';
+        } else if (playerWon) {
+          if (acc >= 0.88 && game.missCount <= 1) rank = 'S';
+          else if (acc >= 0.72) rank = 'A';
+          else if (acc >= 0.55) rank = 'B';
+        }
+
+        let justUnlockedSecret = false;
+        if (game.mode === 'stage' && playerWon) {
+          justUnlockedSecret = saveStageRank(game.stageIndex, rank);
+          if (st.isSecretBoss) {
+            ui.resultTitle.textContent = 'GOD SLAYER!!';
+            ui.resultSub.textContent = '絶対律神・クロノスを完全撃破！！ 真のリズム剣聖だ！！';
+          }
+        }
+
+        if (ui.secretUnlockBanner) {
+          ui.secretUnlockBanner.classList.toggle('hidden', !justUnlockedSecret);
+        }
+
+        ui.resultRank.textContent = rank;
+        ui.resScore.textContent = game.score.toLocaleString();
+        ui.resCombo.textContent = game.maxCombo;
+        ui.resHit.textContent = `${game.justCount} / ${game.goodCount}`;
+        ui.resMiss.textContent = game.missCount;
+
+        if (game.mode === 'stage' && playerWon && game.stageIndex < NORMAL_STAGE_COUNT - 1) {
+          ui.nextStageBtn.style.display = 'inline-block';
+          ui.nextStageBtn.textContent = '➡ 次の強敵へ！';
+        } else if (game.mode === 'stage' && playerWon && game.stageIndex === NORMAL_STAGE_COUNT - 1 && isSecretBossUnlocked()) {
+          ui.nextStageBtn.style.display = 'inline-block';
+          ui.nextStageBtn.textContent = '👁️ 裏ボスへ挑む！';
+        } else if (game.mode === 'stage' && justUnlockedSecret) {
+          ui.nextStageBtn.style.display = 'inline-block';
+          ui.nextStageBtn.textContent = '👁️ 裏ボスへ挑む！';
+        } else {
+          ui.nextStageBtn.style.display = 'none';
+        }
+
+        ui.resultOverlay.classList.remove('hidden');
+      }
+
+      // ============================================================
+      // 9. プレイヤー入力とリズム判定処理
+      // ============================================================
+      function handlePlayerAction() {
+        if (!game.running || game.paused || game.phase !== 'battle') return;
+        if (!sound.ctx) return;
+
+        if (game.playerStagger.lockout > 0) {
+          return;
+        }
+
+        const now = sound.ctx.currentTime;
+        const adjustedNow = now - game.offsetSec;
+        const isStaggered = game.playerStagger.timer > 0;
+
+        const checkMax = 0.175;
+        let target = null;
+        let bestDiff = Infinity;
+
+        for (const ev of game.pendingEvents) {
+          if (ev.judged) continue;
+          const evTime = game.songStartTime + ev.beat * game.secPerBeat;
+          const diff = Math.abs(adjustedNow - evTime);
+          if (diff <= checkMax && diff < bestDiff) {
+            bestDiff = diff;
+            target = ev;
+          }
+        }
+
+        if (!target) {
+          if (now < game.lastActionGraceUntil) return;
+          sound.playWhiff();
+          game.missCount++;
+          showJudge('空振り！ 体勢崩れ！', '#fb923c');
+          triggerPlayerStagger('whiff');
+          updateHud();
+          return;
+        }
+
+        const isParry = target.type === 'parry';
+        const staggerMult = (isParry && isStaggered) ? 0.62 : 1.0;
+        const justWin = (isParry ? 0.052 : 0.060) * staggerMult;
+        const goodWin = (isParry ? 0.102 : 0.125) * staggerMult;
+
+        if (bestDiff > goodWin) {
+          sound.playWhiff();
+          game.missCount++;
+          showJudge('タイミングズレ！ よろけ！', '#fb923c');
+          triggerPlayerStagger('whiff');
+          updateHud();
+          return;
+        }
+
+        // 成功判定（JUST or GOOD）
+        target.judged = true;
+        game.lastActionGraceUntil = now + 0.10;
+        const isJust = bestDiff <= justWin;
+
+        if (isJust) {
+          game.justCount++;
+          game.score += 320 + game.combo * 28;
+        } else {
+          game.goodCount++;
+          game.score += 120 + game.combo * 10;
+        }
+        game.combo++;
+        if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+
+        if (isParry) {
+          const recoveredFromStagger = isStaggered;
+          if (recoveredFromStagger) {
+            game.playerStagger.timer = 0;
+            game.playerStagger.lockout = 0;
+          }
+
+          const tState = game.turnStates[target.turnId] || { total: 1, success: 0, justSuccess: 0, nextScheduled: false, clashChain: 0 };
+          tState.success++;
+          if (isJust) tState.justSuccess++;
+          const isFinalParry = tState.success >= tState.total;
+          const allJust = tState.justSuccess >= tState.total;
+
+          // ジャスト防御（JUST）のみ反撃可能！GOODはダメージ無効のみ
+          const canCounter = isFinalParry && isJust;
+          const plannedCounters = canCounter
+            ? (allJust ? getCounterCount(target.attackType) : 1)
+            : 0;
+
+          if (isJust) {
+            sound.playParry(true, isFinalParry);
+            game.playerAnim.state = 'parry';
+            game.playerAnim.timer = isFinalParry ? 0.34 : 0.18;
+          } else {
+            sound.playGuardBlock();
+            game.playerAnim.state = 'guard';
+            game.playerAnim.timer = 0.2;
+          }
+
+          const hitstopDur = canCounter
+            ? Math.min(0.29, game.secPerBeat * 0.52)
+            : (isJust
+              ? Math.min(0.08, (game.secPerBeat * 0.5) * 0.34)
+              : 0.065);
+
+          game.hitstop = {
+            timer: hitstopDur,
+            maxTimer: hitstopDur,
+            zoom: canCounter ? 0.055 : (isJust ? 0.02 : 0.015),
+            intensity: canCounter ? 5.2 : (isJust ? 2.4 : 1.8),
+            showSpeedLines: canCounter,
+            focusX: 0.46,
+            onEnd: () => {
+              if (!game.running || game.phase === 'finishing') return;
+              if (canCounter) {
+                game.enemyAnim.state = 'stagger';
+                game.enemyAnim.timer = game.secPerBeat * (1.05 + (plannedCounters - 1) * 0.55);
+                game.enemyAnim.staggerPhase = 0;
+              } else {
+                game.enemyAnim.state = 'flinch';
+                game.enemyAnim.timer = 0.14;
+              }
+            }
+          };
+
+          game.shake = canCounter ? 5.8 : (isJust ? 2.6 : 1.8);
+
+          let judgeText;
+          let judgeColor;
+          if (isJust) {
+            judgeText = recoveredFromStagger
+              ? '体勢復活！JUSTカキン！'
+              : (target.isRiposte
+                ? '切り返し弾き！JUST！'
+                : (target.attackType === 'feint' || target.attackType === 'feint_double' || target.attackType === 'charge_feint'
+                  ? '見切った！JUST！'
+                  : 'JUST! カキィィン！'));
+            judgeColor = recoveredFromStagger ? '#4ade80' : '#fde047';
+          } else {
+            judgeText = isFinalParry ? 'GUARD!（JUSTで反撃！）' : 'GUARD!（防いだ！）';
+            judgeColor = '#7dd3fc';
+          }
+          showJudge(judgeText, judgeColor);
+
+          const clashX = viewW * 0.46;
+          const clashY = viewH * 0.55;
+          spawnSparks(clashX, clashY, isJust ? '#fde047' : '#38bdf8', canCounter ? 30 : (isJust ? 14 : 10), canCounter ? 1.15 : 0.9);
+          spawnImpactMark(clashX, clashY, 'parryStar', isJust ? '#fef08a' : '#7dd3fc', canCounter ? 1.35 : (isJust ? 0.85 : 0.65));
+          game.shockwaves.push({
+            x: clashX,
+            y: clashY,
+            radius: 16,
+            maxRadius: canCounter ? Math.min(viewW, viewH) * 0.34 : 78,
+            color: isJust ? '#fef08a' : '#7dd3fc',
+            life: canCounter ? 0.4 : 0.2,
+            maxLife: canCounter ? 0.4 : 0.2
+          });
+
+          if (canCounter) {
+            startCounterPhase(
+              target.beat,
+              target.turnId,
+              target.clashChain || tState.clashChain || 0,
+              target.attackType,
+              plannedCounters
+            );
+          } else {
+            const turnParriesDone = game.pendingEvents
+              .filter(e => e.type === 'parry' && e.turnId === target.turnId)
+              .every(e => e.judged);
+            if (turnParriesDone && !tState.nextScheduled) {
+              tState.nextScheduled = true;
+              const st = getCurrentStage();
+              enqueueEnemyTurn(Math.floor(target.beat) + 1.0 + (st.turnGap || 0));
+            }
+          }
+
+        } else if (target.type === 'counter') {
+          const st = getCurrentStage();
+          const currentChain = target.clashChain || 0;
+          const counterTotal = target.counterTotal || 1;
+          const counterIndex = target.counterIndex || 0;
+          const isFinalCounter = counterIndex >= counterTotal - 1;
+          const fever = isFeverActive();
+
+          let baseDmg = 18;
+          if (counterTotal === 2) {
+            baseDmg = isFinalCounter ? 17 : 12;
+          } else if (counterTotal === 3) {
+            baseDmg = isFinalCounter ? 16 : (counterIndex === 1 ? 11 : 10);
+          } else if (counterTotal >= 4) {
+            baseDmg = isFinalCounter ? 18 : (9 + counterIndex);
+          }
+          const comboBonus = Math.min(12, Math.floor(game.combo / 3) * 2);
+          const clashMult = 1 + currentChain * 0.38;
+          const feverMult = fever ? 1.25 : 1.0;
+          const dmg = Math.round((baseDmg + (isFinalCounter ? comboBonus : Math.floor(comboBonus * 0.5))) * (isJust ? 2.0 : 1.25) * clashMult * feverMult);
+
+          const baseGuardChance = (st.isSecretBoss && game.bossPhase2) ? 0.80 : st.guardChance;
+          const guardProb = currentChain === 0 ? baseGuardChance : baseGuardChance * 0.72;
+          const enemyGuards = isFinalCounter && currentChain < st.maxGuardChain && game.enemyHp > dmg * 0.45 && Math.random() < guardProb;
+
+          if (enemyGuards) {
+            triggerEnemyGuardRiposte(target);
+            updateHud();
+            return;
+          }
+
+          if (fever && game.playerHp < game.playerMaxHp) {
+            game.playerHp = Math.min(game.playerMaxHp, game.playerHp + 3);
+          }
+
+          sound.playSlash(isJust, isFinalCounter, counterIndex);
+          game.playerAnim.state = 'slash';
+          game.playerAnim.slashDir = counterIndex % 2;
+          game.playerAnim.timer = isFinalCounter ? 0.28 : 0.16;
+          game.enemyAnim.state = 'hurt';
+          game.enemyAnim.timer = isFinalCounter ? 0.30 : 0.16;
+          if (isFinalCounter) {
+            game.staggerCallout.timer = 0;
+          }
+
+          let label;
+          if (currentChain > 0) {
+            label = isJust ? '激突JUST反撃！！' : '激突反撃！';
+          } else if (counterTotal > 1) {
+            label = isFinalCounter
+              ? (isJust ? `${counterTotal}連フィニッシュ！！` : `${counterTotal}連フィニッシュ！`)
+              : (isJust ? `JUST ${counterIndex + 1}連斬り！` : `${counterIndex + 1}連斬り！`);
+          } else {
+            label = isJust ? 'JUST 反撃！！' : 'GOOD 反撃！';
+          }
+
+          game.enemyHp = Math.max(0, game.enemyHp - dmg);
+          const isKoBlow = game.enemyHp <= 0;
+          const remainCounters = counterTotal - 1 - counterIndex;
+
+          // 裏ボス第二形態：HPが50%以下になった瞬間に覚醒＆BPM 168へリアルタイム加速！
+          if (!isKoBlow && st.isSecretBoss && !game.bossPhase2 && game.enemyHp <= game.enemyMaxHp * 0.5) {
+            game.bossPhase2 = true;
+            shiftBattleBpm(st.phase2Bpm || 168);
+            sound.playBossAwaken();
+            game.cueBanner = {
+              text: `⚡ 絶対律神・覚醒！ BPM ${game.bpm}へ加速！！`,
+              color: '#f43f5e',
+              timer: 2.3
+            };
+            game.shockwaves.push({
+              x: viewW * 0.73,
+              y: viewH * 0.54,
+              radius: 20,
+              maxRadius: Math.min(viewW, viewH) * 0.55,
+              color: '#f43f5e',
+              life: 0.55,
+              maxLife: 0.55
+            });
+            ui.stageNameHud.textContent = `EX: 絶対律神・覚醒 (BPM ${game.bpm})`;
+          }
+
+          const counterHitstopDur = isKoBlow
+            ? 0.42
+            : (isFinalCounter
+              ? Math.min(isJust ? 0.27 : 0.21, game.secPerBeat * 0.48)
+              : Math.min(0.075, game.secPerBeat * 0.16));
+
+          game.hitstop = {
+            timer: counterHitstopDur,
+            maxTimer: counterHitstopDur,
+            zoom: isKoBlow ? 0.08 : (isFinalCounter ? (isJust ? 0.06 : 0.04) : 0.022),
+            intensity: isKoBlow ? 7.2 : (isFinalCounter ? (isJust ? 6 : 4) : 2.5),
+            showSpeedLines: isKoBlow || isFinalCounter,
+            focusX: 0.70,
+            onEnd: isKoBlow ? () => {
+              startKoCollapse(true);
+            } : (!isFinalCounter ? () => {
+              if (!game.running || game.phase === 'finishing') return;
+              game.enemyAnim.state = 'stagger';
+              game.enemyAnim.timer = game.secPerBeat * (0.65 + remainCounters * 0.5);
+            } : null)
+          };
+
+          game.shake = isKoBlow ? 9 : (isFinalCounter ? (isJust ? 6.8 : 4.5) : 3);
+
+          // 画面全体の白フラッシュは「敵を倒した瞬間（isKoBlow）」のみ！
+          if (isKoBlow) {
+            game.flash = 0.45;
+          }
+
+          showJudge(`${fever ? '🔥' : ''}${label} -${dmg}`, isJust ? '#ff4d6d' : '#fde047');
+
+          const hitX = viewW * 0.72;
+          const hitY = viewH * 0.54;
+          const slashAngle = counterIndex % 2 === 0 ? -0.62 : 0.58;
+          spawnImpactMark(
+            hitX,
+            hitY,
+            (isFinalCounter && isJust) || isKoBlow ? 'cross' : 'slash',
+            isJust ? '#ff4d6d' : '#fde047',
+            isKoBlow ? 1.65 : (isFinalCounter ? 1.25 : 0.92),
+            slashAngle
+          );
+          spawnDamageNumber(hitX, hitY - viewH * 0.14, dmg, isJust ? '#ff4d6d' : '#fde047', isFinalCounter && isJust);
+          spawnSparks(hitX, hitY, '#ff4d6d', isFinalCounter ? (isJust ? 38 : 22) : 16, isFinalCounter ? 1.15 : 0.95);
+          spawnSparks(hitX, hitY, '#fde047', isFinalCounter ? (isJust ? 20 : 12) : 8, 1.0);
+          game.shockwaves.push({
+            x: hitX,
+            y: hitY,
+            radius: 16,
+            maxRadius: isFinalCounter
+              ? Math.min(viewW, viewH) * (isKoBlow ? 0.48 : (isJust ? 0.36 : 0.26))
+              : 95,
+            color: isJust ? '#ff4d6d' : '#fde047',
+            life: isFinalCounter ? (isJust ? 0.44 : 0.32) : 0.2,
+            maxLife: isFinalCounter ? (isJust ? 0.44 : 0.32) : 0.2
+          });
+          if (isFinalCounter && isJust) {
+            game.shockwaves.push({
+              x: hitX,
+              y: hitY,
+              radius: 8,
+              maxRadius: Math.min(viewW, viewH) * 0.22,
+              color: '#fef08a',
+              life: 0.28,
+              maxLife: 0.28
+            });
+          }
+
+          if (isKoBlow) {
+            beginFinishSequence(true);
+          }
+        }
+
+        updateHud();
+      }
+
+      // 見逃し（タイムアウトミス）のチェック
+      function processMissedEvents() {
+        if (game.phase !== 'battle' || !sound.ctx) return;
+        const now = sound.ctx.currentTime - game.offsetSec;
+
+        for (const ev of game.pendingEvents) {
+          if (ev.judged) continue;
+          const evTime = game.songStartTime + ev.beat * game.secPerBeat;
+          const missThreshold = ev.type === 'parry' ? 0.112 : 0.135;
+          if (now - evTime > missThreshold) {
+            ev.judged = true;
+            game.missCount++;
+
+            if (ev.type === 'parry') {
+              const st = getCurrentStage();
+              const isOneShot = Boolean(st.isSecretBoss);
+              const wasStaggered = game.playerStagger.timer > 0;
+              const baseDmg = ev.damage || 32;
+              const dmg = isOneShot
+                ? 999
+                : Math.max(12, Math.round(baseDmg * (wasStaggered ? 1.25 : 1.0)));
+
+              game.playerHp = Math.max(0, game.playerHp - dmg);
+              game.waveTookDamage = true;
+
+              if (isOneShot) {
+                sound.playOneShotImpact();
+              } else {
+                sound.playHitDamage();
+              }
+
+              game.shake = isOneShot ? 8.0 : 6.5;
+              // 白フラッシュは使わず、画面端だけの控えめな赤ビネット＋局所衝撃＆ダメージ数値で表現！
+              game.damageVignette = isOneShot ? 0.65 : 0.55;
+              showJudge(
+                isOneShot
+                  ? '💥 神罰一撃！ -999'
+                  : (wasStaggered ? `追撃被弾！ -${dmg}` : `MISS！ -${dmg}`),
+                isOneShot ? '#f43f5e' : '#ef4444'
+              );
+
+              const pHitX = viewW * 0.27;
+              const pHitY = viewH * 0.56;
+              if (isOneShot) {
+                spawnSparks(pHitX, pHitY, '#f43f5e', 38, 1.35);
+                spawnSparks(pHitX, pHitY, '#fde047', 20, 1.25);
+                spawnImpactMark(pHitX, pHitY, 'cross', '#f43f5e', 1.75, -0.45);
+                spawnImpactMark(pHitX, pHitY, 'hitBurst', '#fde047', 1.4);
+                spawnDamageNumber(pHitX, pHitY - viewH * 0.14, dmg, '#f43f5e', true);
+                game.shockwaves.push({
+                  x: pHitX,
+                  y: pHitY,
+                  radius: 16,
+                  maxRadius: Math.min(viewW, viewH) * 0.44,
+                  color: '#f43f5e',
+                  life: 0.42,
+                  maxLife: 0.42
+                });
+                game.shockwaves.push({
+                  x: pHitX,
+                  y: pHitY,
+                  radius: 10,
+                  maxRadius: Math.min(viewW, viewH) * 0.28,
+                  color: '#fde047',
+                  life: 0.30,
+                  maxLife: 0.30
+                });
+              } else {
+                spawnSparks(pHitX, pHitY, '#ef4444', 24, 1.05);
+                spawnImpactMark(pHitX, pHitY, 'hitBurst', '#ef4444', 1.15);
+                spawnDamageNumber(pHitX, pHitY - viewH * 0.14, dmg, '#f87171', true);
+                game.shockwaves.push({
+                  x: pHitX,
+                  y: pHitY,
+                  radius: 14,
+                  maxRadius: Math.min(viewW, viewH) * 0.24,
+                  color: '#ef4444',
+                  life: 0.3,
+                  maxLife: 0.3
+                });
+              }
+
+              const isPlayerKo = game.playerHp <= 0;
+              if (isPlayerKo) {
+                game.playerAnim.state = 'hurt';
+                game.playerAnim.timer = 0.45;
+                game.playerAnim.blownAway = isOneShot;
+                game.hitstop = {
+                  timer: isOneShot ? 0.46 : 0.42,
+                  maxTimer: isOneShot ? 0.46 : 0.42,
+                  zoom: isOneShot ? 0.085 : 0.08,
+                  intensity: isOneShot ? 7.8 : 7,
+                  showSpeedLines: true,
+                  focusX: 0.28,
+                  onEnd: () => startKoCollapse(false)
+                };
+                beginFinishSequence(false);
+                updateHud();
+                return;
+              } else {
+                triggerPlayerStagger('hit');
+              }
+
+              const tState = game.turnStates[ev.turnId];
+              const turnParriesDone = game.pendingEvents
+                .filter(e => e.type === 'parry' && e.turnId === ev.turnId)
+                .every(e => e.judged);
+              if (turnParriesDone && tState && !tState.nextScheduled) {
+                tState.nextScheduled = true;
+                enqueueEnemyTurn(Math.floor(ev.beat) + 1.0 + (st.turnGap || 0));
+              }
+            } else if (ev.type === 'counter') {
+              showJudge('反撃ミス！ 体勢崩れ！', '#fb923c');
+              const hasMoreCounters = game.pendingEvents.some(
+                e => !e.judged && e.type === 'counter' && e.turnId === ev.turnId
+              );
+              if (!hasMoreCounters) {
+                game.staggerCallout.timer = 0;
+                game.enemyAnim.state = 'idle';
+                game.enemyAnim.timer = 0;
+              }
+              triggerPlayerStagger('counter_miss');
+            }
+            updateHud();
+          }
+        }
+
+        if (game.pendingEvents.length > 40) {
+          game.pendingEvents = game.pendingEvents.filter(e => !e.judged);
+        }
+      }
+
+      // 下部アクションボタンの見た目切替
+      function updateActionButtonState(currentBeat) {
+        ui.actionBtn.classList.remove('counter-mode', 'stagger-warn');
+        if (!game.running || game.phase !== 'battle') {
+          ui.actionBtn.textContent = '🛡️ 防御 / カキン！';
+          return;
+        }
+
+        let nextEv = null;
+        let minBeats = Infinity;
+        for (const ev of game.pendingEvents) {
+          if (ev.judged) continue;
+          const bLeft = ev.beat - currentBeat;
+          if (bLeft > -0.18 && bLeft < minBeats) {
+            minBeats = bLeft;
+            nextEv = ev;
+          }
+        }
+
+        if (nextEv && nextEv.type === 'counter' && minBeats <= 1.2) {
+          ui.actionBtn.classList.add('counter-mode');
+          const total = nextEv.counterTotal || 1;
+          const idx = (nextEv.counterIndex || 0) + 1;
+          ui.actionBtn.textContent = total > 1
+            ? `⚔️ ${total}連反撃！(${idx}/${total})`
+            : '⚔️ 即反撃！！';
+        } else if (game.playerStagger.timer > 0) {
+          ui.actionBtn.classList.add('stagger-warn');
+          ui.actionBtn.textContent = '⚠️ よろけ中！ 防御！';
+        } else {
+          ui.actionBtn.textContent = '🛡️ 防御 / カキン！';
+        }
+      }
+
+      // ============================================================
+      // 10. 描画＆メインアニメーションループ
+      // ============================================================
+      let lastFrameTime = performance.now();
+
+      function renderLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        const currentBeat = getCurrentBeat();
+        const st = getCurrentStage();
+
+        // 1) ロジック更新
+        if (game.running && !game.paused) {
+          processMissedEvents();
+
+          if (game.playerStagger.lockout > 0) {
+            game.playerStagger.lockout = Math.max(0, game.playerStagger.lockout - dt);
+          }
+          if (game.playerStagger.timer > 0) {
+            game.playerStagger.timer = Math.max(0, game.playerStagger.timer - dt);
+          }
+
+          const inHitstop = game.hitstop.timer > 0;
+          if (inHitstop) {
+            game.hitstop.timer -= dt;
+            if (game.hitstop.timer <= 0) {
+              game.hitstop.timer = 0;
+              const cb = game.hitstop.onEnd;
+              game.hitstop.onEnd = null;
+              if (cb) cb();
+            }
+          } else {
+            if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 42);
+            if (game.flash > 0) game.flash = Math.max(0, game.flash - dt * 2.0);
+            if (game.damageVignette > 0) game.damageVignette = Math.max(0, game.damageVignette - dt * 1.9);
+            if (game.judgePopup.timer > 0) game.judgePopup.timer = Math.max(0, game.judgePopup.timer - dt);
+            if (game.cueBanner.timer > 0) game.cueBanner.timer = Math.max(0, game.cueBanner.timer - dt);
+            if (game.staggerCallout.timer > 0) game.staggerCallout.timer = Math.max(0, game.staggerCallout.timer - dt);
+
+            if (game.playerAnim.state === 'ko') {
+              if (game.playerAnim.blownAway) {
+                game.playerAnim.koProgress = Math.min(1, game.playerAnim.koProgress + dt * 1.35);
+                const p = game.playerAnim.koProgress;
+                // 吹き飛び中の煙・火花トレイル
+                if (p < 0.72 && Math.random() < 0.75) {
+                  const uCur = Math.min(viewW / 760, viewH / 430);
+                  const tx = viewW * 0.27 - p * (viewW * 0.55 + 160 * uCur);
+                  const ty = viewH * 0.78 - 44 * uCur - Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.75) * 185 * uCur - p * 85 * uCur;
+                  game.particles.push({
+                    x: tx,
+                    y: ty,
+                    vx: (Math.random() - 0.5) * 60 + 40,
+                    vy: (Math.random() - 0.5) * 60,
+                    size: 6 + Math.random() * 7,
+                    color: Math.random() < 0.5 ? 'rgba(244, 63, 94, 0.75)' : 'rgba(226, 232, 240, 0.72)',
+                    life: 0.32,
+                    maxLife: 0.32,
+                    gravity: 90
+                  });
+                }
+                // 彼方へ消えた瞬間の「キラッ☆」星エフェクト
+                if (p >= 0.72 && !game.playerAnim.blownStarFired) {
+                  game.playerAnim.blownStarFired = true;
+                  const starX = viewW * 0.08;
+                  const starY = viewH * 0.20;
+                  spawnImpactMark(starX, starY, 'parryStar', '#fef08a', 1.4);
+                  spawnSparks(starX, starY, '#fde047', 16, 0.85);
+                }
+              } else {
+                game.playerAnim.koProgress = Math.min(1, game.playerAnim.koProgress + dt * 1.85);
+                if (game.playerAnim.koProgress >= 0.72 && !game.playerAnim.koThudPlayed) {
+                  game.playerAnim.koThudPlayed = true;
+                  sound.playKoThud();
+                  game.shake = 4.2;
+                  spawnDust(viewW * 0.18, viewH * 0.77, 16);
+                }
+              }
+            } else if (game.playerAnim.timer > 0) {
+              game.playerAnim.timer -= dt;
+              if (game.playerAnim.timer <= 0 && game.playerAnim.state !== 'win') {
+                game.playerAnim.state = 'idle';
+              }
+            }
+
+            if (game.enemyAnim.state === 'ko') {
+              game.enemyAnim.koProgress = Math.min(1, game.enemyAnim.koProgress + dt * 1.85);
+              if (game.enemyAnim.koProgress >= 0.72 && !game.enemyAnim.koThudPlayed) {
+                game.enemyAnim.koThudPlayed = true;
+                sound.playKoThud();
+                game.shake = 4.8;
+                spawnDust(viewW * 0.82, viewH * 0.77, 18);
+              }
+            } else if (game.enemyAnim.timer > 0) {
+              game.enemyAnim.timer -= dt;
+              if (game.enemyAnim.state === 'stagger') {
+                game.enemyAnim.staggerPhase += dt * 11;
+              }
+              if (game.enemyAnim.timer <= 0 && game.enemyAnim.state !== 'win') {
+                game.enemyAnim.state = 'idle';
+              }
+            }
+
+            // パーティクル更新
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+              const p = game.particles[i];
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.vy += p.gravity * dt;
+              p.life -= dt;
+              if (p.life <= 0) game.particles.splice(i, 1);
+            }
+
+            // 衝撃波更新
+            for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+              const sw = game.shockwaves[i];
+              sw.life -= dt;
+              const prog = 1 - Math.max(0, sw.life / sw.maxLife);
+              sw.radius = 16 + (sw.maxRadius - 16) * (1 - Math.pow(1 - prog, 3));
+              if (sw.life <= 0) game.shockwaves.splice(i, 1);
+            }
+
+            // 局所斬撃＆閃光マーク更新
+            for (let i = game.slashMarks.length - 1; i >= 0; i--) {
+              const sm = game.slashMarks[i];
+              sm.life -= dt;
+              if (sm.life <= 0) game.slashMarks.splice(i, 1);
+            }
+
+            // フローティングダメージ数値更新
+            for (let i = game.damageNumbers.length - 1; i >= 0; i--) {
+              const dn = game.damageNumbers[i];
+              dn.x += dn.vx * dt;
+              dn.y += dn.vy * dt;
+              dn.vy += 420 * dt;
+              dn.life -= dt;
+              if (dn.life <= 0) game.damageNumbers.splice(i, 1);
+            }
+
+            if (game.phase === 'finishing' && game.finishTimer > 0) {
+              game.finishTimer -= dt;
+              if (game.finishTimer <= 0) {
+                if (game.mode === 'endless' && game.finishPlayerWon) {
+                  advanceEndlessWave();
+                } else {
+                  showResultScreen(game.finishPlayerWon);
+                }
+              }
+            }
+          }
+
+          const frac = currentBeat - Math.floor(currentBeat);
+          game.beatPulse = Math.max(0, 1 - frac * 3.2);
+          updateActionButtonState(currentBeat);
+        }
+
+        // 2) Canvas描画開始
+        const w = viewW;
+        const h = viewH;
+        const u = Math.min(w / 760, h / 430);
+        const groundY = h * 0.78;
+
+        ctx.save();
+
+        let zoom = 1;
+        let shakeAmt = game.shake;
+        let focusX = w * 0.5;
+        let focusY = h * 0.55;
+        if (game.hitstop.timer > 0) {
+          zoom = 1 + game.hitstop.zoom;
+          shakeAmt = game.hitstop.intensity;
+          focusX = w * game.hitstop.focusX;
+        }
+        const sx = (Math.random() - 0.5) * shakeAmt;
+        const sy = (Math.random() - 0.5) * shakeAmt;
+
+        ctx.translate(focusX + sx, focusY + sy);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-focusX, -focusY);
+
+        // 背景空グラデーション
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+        if (st.isSecretBoss && game.bossPhase2) {
+          skyGrad.addColorStop(0, '#09000d');
+          skyGrad.addColorStop(1, '#7f1d1d');
+        } else {
+          skyGrad.addColorStop(0, st.theme.skyTop);
+          skyGrad.addColorStop(1, st.theme.skyBottom);
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(-40, -40, w + 80, groundY + 45);
+
+        // 太陽／月（裏ボス戦は回転する神聖な時計魔法陣が出現！）
+        const orbX = w * 0.5;
+        const orbY = h * 0.28;
+        const orbR = (38 + game.beatPulse * 11) * u;
+        if (st.isSecretBoss) {
+          ctx.save();
+          ctx.translate(orbX, orbY);
+          const rot = performance.now() * (game.bossPhase2 ? 0.0014 : 0.0007);
+          const ringR = (68 + game.beatPulse * 12) * u;
+          ctx.strokeStyle = game.bossPhase2 ? 'rgba(244, 63, 94, 0.52)' : 'rgba(253, 224, 71, 0.42)';
+          ctx.lineWidth = 3 * u;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR * 0.78, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.rotate(rot);
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * ringR * 0.78, Math.sin(a) * ringR * 0.78);
+            ctx.lineTo(Math.cos(a) * ringR, Math.sin(a) * ringR);
+            ctx.stroke();
+          }
+          ctx.rotate(-rot * 2.1);
+          ctx.strokeStyle = game.bossPhase2 ? 'rgba(253, 224, 71, 0.45)' : 'rgba(192, 132, 252, 0.45)';
+          for (let k = 0; k < 2; k++) {
+            ctx.beginPath();
+            for (let i = 0; i < 3; i++) {
+              const a = (i / 3) * Math.PI * 2 + (k * Math.PI) / 3;
+              const px = Math.cos(a) * ringR * 0.74;
+              const py = Math.sin(a) * ringR * 0.74;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.fillStyle = st.isSecretBoss
+          ? (game.bossPhase2 ? 'rgba(244, 63, 94, 0.25)' : 'rgba(192, 132, 252, 0.22)')
+          : 'rgba(255, 255, 255, 0.22)';
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, orbR * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = st.isSecretBoss
+          ? (game.bossPhase2 ? 'rgba(254, 202, 202, 0.85)' : 'rgba(254, 240, 138, 0.85)')
+          : 'rgba(254, 249, 195, 0.85)';
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 地面
+        ctx.fillStyle = st.theme.ground;
+        ctx.fillRect(-40, groundY, w + 80, h - groundY + 60);
+        ctx.fillStyle = st.theme.groundLine;
+        ctx.fillRect(-40, groundY, w + 80, 10 * u);
+
+        // リズム床インジケーター（4拍ドット）
+        const activeBeat = Math.floor(Math.max(0, currentBeat)) % 4;
+        for (let i = 0; i < 4; i++) {
+          const bx = w * 0.5 + (i - 1.5) * 34 * u;
+          const by = groundY + (h - groundY) * 0.52;
+          const isCur = game.running && i === activeBeat;
+          ctx.fillStyle = isCur ? '#fde047' : 'rgba(255, 255, 255, 0.28)';
+          ctx.beginPath();
+          ctx.arc(bx, by, (isCur ? 9 : 6) * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // キャラクター描画
+        drawPlayer(ctx, w * 0.27, groundY, u);
+        drawEnemy(ctx, w * 0.73, groundY, u, st);
+
+        // タイミングリング描画（バトル中）
+        if (game.running && game.phase === 'battle') {
+          drawTimingRings(ctx, w, h, currentBeat, u);
+        }
+
+        // 衝撃波描画
+        for (const sw of game.shockwaves) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = (6 * (sw.life / sw.maxLife) + 2) * u;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 局所斬撃＆十字閃光＆被弾バースト描画
+        drawImpactMarks(ctx, u);
+
+        // パーティクル描画
+        for (const p of game.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * u, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // フローティングダメージ数値描画
+        for (const dn of game.damageNumbers) {
+          ctx.save();
+          const alpha = Math.min(1, (dn.life / dn.maxLife) * 2.2);
+          ctx.globalAlpha = alpha;
+          ctx.translate(dn.x, dn.y);
+          ctx.font = `900 ${Math.round(30 * dn.scale * u)}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 6 * u;
+          ctx.strokeStyle = '#0f172a';
+          ctx.strokeText(dn.text, 0, 0);
+          ctx.fillStyle = dn.color;
+          ctx.fillText(dn.text, 0, 0);
+          ctx.restore();
+        }
+
+        // ヒットストップ中の集中線（控えめな透明度で目に優しく迫力を出す）
+        if (game.hitstop.timer > 0 && game.hitstop.showSpeedLines) {
+          drawSpeedLines(ctx, w * game.hitstop.focusX, h * 0.54, w, h);
+        }
+
+        ctx.restore();
+
+        // 被弾時のみ、画面の四隅だけ薄く赤く滲むビネット（中央は光らず目に優しい）
+        if (game.damageVignette > 0) {
+          const vigGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.30, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+          vigGrad.addColorStop(0, 'rgba(220, 38, 38, 0)');
+          vigGrad.addColorStop(1, `rgba(220, 38, 38, ${Math.min(0.42, game.damageVignette)})`);
+          ctx.fillStyle = vigGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 画面全体の白フラッシュは敵撃破時（K.O.）のみ発生（上限も目に優しい0.48）
+        if (game.flash > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.48, game.flash)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 上部予告バナー
+        if (game.cueBanner.timer > 0 && game.cueBanner.text) {
+          drawBanner(ctx, w * 0.5, h * 0.14, game.cueBanner.text, game.cueBanner.color, u);
+        }
+
+        // 判定ポップアップ
+        if (game.judgePopup.timer > 0 && game.judgePopup.text) {
+          const tProg = 1 - game.judgePopup.timer / game.judgePopup.maxTimer;
+          const yOff = -tProg * 28 * u;
+          const scale = tProg < 0.18 ? 0.7 + (tProg / 0.18) * 0.42 : 1.0;
+          ctx.save();
+          ctx.translate(w * 0.5, h * 0.34 + yOff);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = Math.min(1, game.judgePopup.timer * 3.5);
+          ctx.font = `900 ${Math.round(30 * u)}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 7 * u;
+          ctx.strokeStyle = '#0f172a';
+          ctx.strokeText(game.judgePopup.text, 0, 0);
+          ctx.fillStyle = game.judgePopup.color;
+          ctx.fillText(game.judgePopup.text, 0, 0);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      // ============================================================
+      // 11. キャラクター＆エフェクト描画関数
+      // ============================================================
+      function drawImpactMarks(ctx, u) {
+        for (const sm of game.slashMarks) {
+          const ratio = Math.max(0, sm.life / sm.maxLife);
+          const inv = 1 - ratio;
+          ctx.save();
+          ctx.translate(sm.x, sm.y);
+          ctx.globalAlpha = Math.min(1, ratio * 1.4);
+
+          if (sm.type === 'slash' || sm.type === 'cross') {
+            const drawBladeLine = (ang, lenScale) => {
+              ctx.save();
+              ctx.rotate(ang);
+              const len = (95 + inv * 45) * sm.size * lenScale * u;
+              const thick = (15 * ratio + 2) * sm.size * u;
+              ctx.fillStyle = sm.color;
+              ctx.beginPath();
+              ctx.moveTo(-len, 0);
+              ctx.quadraticCurveTo(0, -thick, len, 0);
+              ctx.quadraticCurveTo(0, thick, -len, 0);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = '#fffbeb';
+              ctx.beginPath();
+              ctx.moveTo(-len * 0.78, 0);
+              ctx.quadraticCurveTo(0, -thick * 0.42, len * 0.78, 0);
+              ctx.quadraticCurveTo(0, thick * 0.42, -len * 0.78, 0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            };
+
+            drawBladeLine(sm.angle, 1.0);
+            if (sm.type === 'cross') {
+              drawBladeLine(sm.angle + Math.PI * 0.52, 0.88);
+            }
+          } else if (sm.type === 'parryStar') {
+            const rayLen = (58 + inv * 28) * sm.size * u;
+            const rayW = (11 * ratio + 1.5) * sm.size * u;
+            const angles = [0, Math.PI * 0.5, Math.PI * 0.25, -Math.PI * 0.25];
+            angles.forEach((ang, idx) => {
+              const l = idx < 2 ? rayLen : rayLen * 0.55;
+              const w = idx < 2 ? rayW : rayW * 0.65;
+              ctx.save();
+              ctx.rotate(ang);
+              ctx.fillStyle = sm.color;
+              ctx.beginPath();
+              ctx.moveTo(-l, 0);
+              ctx.quadraticCurveTo(0, -w, l, 0);
+              ctx.quadraticCurveTo(0, w, -l, 0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            });
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, (11 * ratio + 3) * sm.size * u, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (sm.type === 'hitBurst') {
+            const spikes = 10;
+            const outerR = (42 + inv * 26) * sm.size * u;
+            const innerR = outerR * 0.48;
+            ctx.fillStyle = sm.color;
+            ctx.strokeStyle = '#fef2f2';
+            ctx.lineWidth = 2.5 * u;
+            ctx.beginPath();
+            for (let i = 0; i < spikes * 2; i++) {
+              const a = (i / (spikes * 2)) * Math.PI * 2;
+              const r = i % 2 === 0 ? outerR : innerR;
+              const px = Math.cos(a) * r;
+              const py = Math.sin(a) * r;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawSpeedLines(ctx, cx, cy, w, h) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+        const diag = Math.hypot(w, h);
+        const count = 26;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + (i % 2) * 0.04;
+          const r1 = diag * (0.18 + (i % 3) * 0.04);
+          const r2 = diag * 0.85;
+          ctx.lineWidth = (i % 2 === 0 ? 3 : 1.8);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+          ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawBanner(ctx, x, y, text, color, u) {
+        ctx.save();
+        ctx.font = `900 ${Math.round(24 * u)}px "M PLUS Rounded 1c", sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const padX = 24 * u;
+        const bh = 42 * u;
+        const bw = tw + padX * 2;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.5 * u;
+        roundRect(ctx, x - bw / 2, y - bh / 2, bw, bh, 16 * u);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 1 * u);
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // 主人公（リズム剣士）の描画
+      function drawPlayer(ctx, x, groundY, u) {
+        const isStaggered = game.playerStagger.timer > 0 && game.playerAnim.state !== 'ko';
+        const isHurt = game.playerAnim.state === 'hurt';
+        const isBlownKo = game.playerAnim.state === 'ko' && game.playerAnim.blownAway;
+        const bounce = game.playerAnim.state === 'win'
+          ? Math.abs(Math.sin(performance.now() * 0.012)) * 22 * u
+          : (game.playerAnim.state === 'ko' ? 0 : game.beatPulse * 6 * u);
+
+        let offsetX = 0;
+        let offsetY = 0;
+        let tilt = 0;
+        let shrink = 1.0;
+
+        if (game.playerAnim.state === 'slash') {
+          offsetX = 48 * u;
+          tilt = 0.16;
+        } else if (game.playerAnim.state === 'parry') {
+          offsetX = 16 * u;
+          tilt = -0.08;
+        } else if (isHurt) {
+          offsetX = -26 * u;
+          tilt = -0.28;
+        } else if (isStaggered) {
+          offsetX = -16 * u + Math.sin(performance.now() * 0.025) * 4 * u;
+          tilt = -0.2;
+        } else if (game.playerAnim.state === 'ko') {
+          const p = game.playerAnim.koProgress;
+          if (isBlownKo) {
+            // 裏ボスの一撃で画面左上の彼方へきりもみ回転しながら吹っ飛ぶ！
+            if (p >= 0.78) return; // 星になって消えたあとは描画終了
+            offsetX = -p * (viewW * 0.55 + 160 * u);
+            offsetY = -Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.75) * 185 * u - p * 85 * u;
+            tilt = -p * Math.PI * 6.5;
+            shrink = Math.max(0.18, 1 - p * 1.05);
+          } else {
+            const arc = Math.sin(Math.min(1, p / 0.72) * Math.PI) * 58 * u;
+            offsetX = -p * 75 * u;
+            offsetY = -arc;
+            tilt = -Math.min(1, p / 0.75) * (Math.PI * 0.48);
+          }
+        }
+
+        // 足元の影（吹き飛び中は薄く小さくなる）
+        ctx.fillStyle = isBlownKo
+          ? `rgba(0, 0, 0, ${Math.max(0, 0.25 * (1 - game.playerAnim.koProgress * 2.2))})`
+          : 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(x + offsetX, groundY + 4 * u, 34 * u * shrink, 9 * u * shrink, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(x + offsetX, groundY - bounce + offsetY);
+        if (isBlownKo) {
+          // 体の中心あたりを軸にきりもみ回転
+          ctx.translate(0, -44 * u);
+          ctx.rotate(tilt);
+          ctx.scale(shrink, shrink);
+          ctx.translate(0, 44 * u);
+        } else {
+          ctx.rotate(tilt);
+        }
+
+        // 被弾時の赤い衝撃オーラ / FEVER時の黄金オーラ
+        if (isHurt) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+          ctx.beginPath();
+          ctx.arc(0, -44 * u, 46 * u, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (isFeverActive() && game.playerAnim.state !== 'ko') {
+          const auraPulse = 1 + Math.sin(performance.now() * 0.015) * 0.1;
+          const auraGrad = ctx.createRadialGradient(0, -44 * u, 12 * u, 0, -44 * u, 56 * u * auraPulse);
+          auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.48)');
+          auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(0, -44 * u, 56 * u * auraPulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // マフラー（風になびく演出）
+        const scarfWave = Math.sin(performance.now() * 0.012) * 6 * u;
+        ctx.fillStyle = isFeverActive() ? '#facc15' : '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-12 * u, -52 * u);
+        ctx.quadraticCurveTo(-36 * u, -56 * u + scarfWave, -48 * u, -42 * u + scarfWave);
+        ctx.quadraticCurveTo(-34 * u, -34 * u + scarfWave * 0.5, -10 * u, -42 * u);
+        ctx.closePath();
+        ctx.fill();
+
+        // 胴体（道着＆鎧）
+        ctx.fillStyle = isHurt ? '#ef4444' : '#0284c7';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.5 * u;
+        roundRect(ctx, -20 * u, -52 * u, 40 * u, 44 * u, 12 * u);
+        ctx.fill();
+        ctx.stroke();
+
+        // 帯
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-19 * u, -26 * u, 38 * u, 8 * u);
+
+        // 足
+        ctx.fillStyle = '#1e293b';
+        roundRect(ctx, -15 * u, -10 * u, 12 * u, 12 * u, 4 * u);
+        ctx.fill();
+        roundRect(ctx, 4 * u, -10 * u, 12 * u, 12 * u, 4 * u);
+        ctx.fill();
+
+        // 頭部
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -68 * u, 21 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // ハチマキ
+        ctx.fillStyle = isFeverActive() ? '#facc15' : '#ef4444';
+        ctx.fillRect(-20 * u, -80 * u, 40 * u, 8 * u);
+        ctx.strokeRect(-20 * u, -80 * u, 40 * u, 8 * u);
+
+        // 表情（目）
+        ctx.strokeStyle = '#0f172a';
+        ctx.fillStyle = '#0f172a';
+        ctx.lineWidth = 3 * u;
+        if (game.playerAnim.state === 'ko') {
+          [-6, 9].forEach((ex) => {
+            ctx.beginPath();
+            ctx.moveTo((ex - 4) * u, -70 * u);
+            ctx.lineTo((ex + 4) * u, -62 * u);
+            ctx.moveTo((ex + 4) * u, -70 * u);
+            ctx.lineTo((ex - 4) * u, -62 * u);
+            ctx.stroke();
+          });
+        } else if (isHurt || isStaggered) {
+          ctx.beginPath();
+          ctx.moveTo(-8 * u, -70 * u);
+          ctx.lineTo(-2 * u, -66 * u);
+          ctx.lineTo(-8 * u, -62 * u);
+          ctx.moveTo(12 * u, -70 * u);
+          ctx.lineTo(6 * u, -66 * u);
+          ctx.lineTo(12 * u, -62 * u);
+          ctx.stroke();
+        } else if (game.playerAnim.state === 'win') {
+          ctx.beginPath();
+          ctx.arc(-4 * u, -64 * u, 4.5 * u, Math.PI, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(10 * u, -64 * u, 4.5 * u, Math.PI, 0);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-3 * u, -66 * u, 3.2 * u, 0, Math.PI * 2);
+          ctx.arc(10 * u, -66 * u, 3.2 * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // よろけ中の汗＆警告星
+        if (isStaggered) {
+          const t = performance.now() * 0.009;
+          for (let i = 0; i < 3; i++) {
+            const ang = t + (i * Math.PI * 2) / 3;
+            const sx = Math.cos(ang) * 20 * u;
+            const sy = -96 * u + Math.sin(ang) * 6 * u;
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4 * u, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 刀（状態に応じて角度・エフェクトを変化）
+        ctx.save();
+        if (game.playerAnim.state === 'slash') {
+          const upSlash = game.playerAnim.slashDir === 1;
+          ctx.translate(22 * u, -42 * u);
+          ctx.rotate(upSlash ? -0.95 : 0.85);
+          ctx.strokeStyle = isFeverActive() ? 'rgba(253, 224, 71, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 10 * u;
+          ctx.beginPath();
+          ctx.arc(0, 0, 56 * u, upSlash ? -0.4 : -1.2, upSlash ? 1.1 : 0.4);
+          ctx.stroke();
+        } else if (game.playerAnim.state === 'parry' || game.playerAnim.state === 'guard') {
+          ctx.translate(24 * u, -42 * u);
+          ctx.rotate(-0.12);
+        } else if (game.playerAnim.state === 'win') {
+          ctx.translate(16 * u, -56 * u);
+          ctx.rotate(-1.25);
+        } else {
+          ctx.translate(18 * u, -36 * u);
+          ctx.rotate(-0.55 + game.beatPulse * 0.08);
+        }
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5 * u;
+        ctx.beginPath();
+        ctx.moveTo(0, -4 * u);
+        ctx.lineTo(54 * u, -5 * u);
+        ctx.lineTo(64 * u, 0);
+        ctx.lineTo(54 * u, 4 * u);
+        ctx.lineTo(0, 4 * u);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-4 * u, -9 * u, 6 * u, 18 * u);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-16 * u, -3.5 * u, 12 * u, 7 * u);
+        ctx.restore();
+
+        // ジャスト防御 / ガード時の光の盾エフェクト
+        if (game.playerAnim.state === 'parry' || game.playerAnim.state === 'guard') {
+          const isParry = game.playerAnim.state === 'parry';
+          ctx.strokeStyle = isParry ? '#fde047' : '#38bdf8';
+          ctx.lineWidth = (isParry ? 7 : 5) * u;
+          ctx.beginPath();
+          ctx.arc(28 * u, -44 * u, 34 * u, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // 敵キャラクターの描画（全7ステージ＋裏ボス＋エンドレス・各種モーション対応）
+      function drawEnemy(ctx, x, groundY, u, st) {
+        const state = game.enemyAnim.state;
+        const isStagger = state === 'stagger';
+        const isCharge = state === 'charge';
+        const isHurt = state === 'hurt';
+        const isGuard = state === 'guard';
+        const isFeint = state === 'feint';
+        const isKo = state === 'ko';
+
+        const bounce = state === 'win'
+          ? Math.abs(Math.sin(performance.now() * 0.012)) * 22 * u
+          : (isKo ? 0 : game.beatPulse * 6 * u);
+
+        let offsetX = 0;
+        let offsetY = 0;
+        let tilt = 0;
+
+        if (state === 'attack') {
+          offsetX = -54 * u;
+          tilt = -0.18;
+        } else if (state === 'windup') {
+          offsetX = 16 * u;
+          tilt = 0.14;
+        } else if (isCharge) {
+          offsetX = 22 * u + (Math.random() - 0.5) * 4 * u;
+          tilt = 0.22;
+        } else if (isFeint) {
+          offsetX = -22 * u;
+          tilt = -0.06;
+        } else if (isStagger) {
+          const sway = Math.sin(game.enemyAnim.staggerPhase) * 10 * u;
+          offsetX = 36 * u + sway;
+          tilt = 0.34 + Math.sin(game.enemyAnim.staggerPhase) * 0.09;
+        } else if (state === 'flinch') {
+          offsetX = 14 * u;
+          tilt = 0.14;
+        } else if (isHurt) {
+          offsetX = 28 * u;
+          tilt = 0.26;
+        } else if (isGuard) {
+          offsetX = -12 * u;
+          tilt = 0.06;
+        } else if (isKo) {
+          const p = game.enemyAnim.koProgress;
+          const arc = Math.sin(Math.min(1, p / 0.72) * Math.PI) * 62 * u;
+          offsetX = p * 78 * u;
+          offsetY = -arc;
+          tilt = Math.min(1, p / 0.75) * (Math.PI * 0.48);
+        }
+
+        const scaleMult = st.isSecretBoss ? 1.2 : (st.id === 2 || st.id === 6 ? 1.14 : 1.0);
+        const floatY = (st.isSecretBoss && !isKo)
+          ? Math.sin(performance.now() * 0.005) * 8 * u - 14 * u
+          : 0;
+
+        // 足元の影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(x + offsetX, groundY + 4 * u, 38 * u * scaleMult, 10 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(x + offsetX, groundY - bounce + offsetY + floatY);
+        ctx.rotate(tilt);
+        ctx.scale(scaleMult, scaleMult);
+
+        // 裏ボス専用の回転する神聖光輪＆6枚の光の翼
+        if (st.isSecretBoss && !isKo) {
+          const tNow = performance.now();
+          const wingColor = game.bossPhase2 ? 'rgba(244, 63, 94, 0.78)' : 'rgba(253, 224, 71, 0.72)';
+          const haloColor = game.bossPhase2 ? '#f43f5e' : '#fde047';
+          ctx.save();
+          ctx.translate(0, -54 * u);
+          ctx.save();
+          ctx.rotate(tNow * (game.bossPhase2 ? 0.003 : 0.0014));
+          ctx.strokeStyle = haloColor;
+          ctx.lineWidth = 3.5 * u;
+          ctx.beginPath();
+          ctx.arc(0, 0, 50 * u, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * 44 * u, Math.sin(a) * 44 * u);
+            ctx.lineTo(Math.cos(a) * 58 * u, Math.sin(a) * 58 * u);
+            ctx.stroke();
+          }
+          ctx.restore();
+          for (let side of [-1, 1]) {
+            for (let wIdx = 0; wIdx < 3; wIdx++) {
+              const flap = Math.sin(tNow * 0.008 + wIdx) * 0.08;
+              ctx.save();
+              ctx.scale(side, 1);
+              ctx.rotate((-0.45 + wIdx * 0.42) + flap);
+              ctx.fillStyle = wingColor;
+              ctx.beginPath();
+              ctx.moveTo(16 * u, 0);
+              ctx.quadraticCurveTo(48 * u, -16 * u, 74 * u, -4 * u);
+              ctx.quadraticCurveTo(46 * u, 12 * u, 16 * u, 6 * u);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 長溜めオーラ
+        if (isCharge) {
+          const pulse = 1 + Math.sin(performance.now() * 0.03) * 0.14;
+          const grad = ctx.createRadialGradient(0, -48 * u, 10 * u, 0, -48 * u, 64 * u * pulse);
+          grad.addColorStop(0, 'rgba(248, 113, 113, 0.55)');
+          grad.addColorStop(1, 'rgba(248, 113, 113, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, -48 * u, 64 * u * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 被弾時の赤い衝撃グロー
+        if (isHurt) {
+          ctx.fillStyle = 'rgba(255, 77, 109, 0.34)';
+          ctx.beginPath();
+          ctx.arc(0, -48 * u, 50 * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 胴体
+        ctx.fillStyle = isHurt ? '#ff4d6d' : st.theme.enemyColor;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.5 * u;
+        roundRect(ctx, -24 * u, -56 * u, 48 * u, 48 * u, 14 * u);
+        ctx.fill();
+        ctx.stroke();
+
+        // 胸部アクセント
+        ctx.fillStyle = st.theme.enemyAccent;
+        roundRect(ctx, -14 * u, -44 * u, 28 * u, 12 * u, 5 * u);
+        ctx.fill();
+
+        // 足
+        ctx.fillStyle = '#0f172a';
+        roundRect(ctx, -18 * u, -10 * u, 13 * u, 12 * u, 4 * u);
+        ctx.fill();
+        roundRect(ctx, 5 * u, -10 * u, 13 * u, 12 * u, 4 * u);
+        ctx.fill();
+
+        // 頭部
+        ctx.fillStyle = isHurt ? '#fda4af' : st.theme.enemyColor;
+        ctx.beginPath();
+        ctx.arc(0, -72 * u, 22 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // ステージ別の特徴パーツ（耳・角・兜・王冠）
+        ctx.fillStyle = st.theme.enemyAccent;
+        if (st.id === 0) {
+          ctx.beginPath();
+          ctx.moveTo(16 * u, -78 * u);
+          ctx.lineTo(34 * u, -86 * u);
+          ctx.lineTo(20 * u, -66 * u);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (st.id === 1) {
+          ctx.fillRect(-21 * u, -84 * u, 42 * u, 8 * u);
+          ctx.strokeRect(-21 * u, -84 * u, 42 * u, 8 * u);
+        } else if (st.id === 2) {
+          ctx.fillRect(-24 * u, -90 * u, 48 * u, 10 * u);
+          ctx.strokeRect(-24 * u, -90 * u, 48 * u, 10 * u);
+        } else if (st.id === 3 || st.id === 4) {
+          ctx.beginPath();
+          ctx.moveTo(-6 * u, -90 * u);
+          ctx.lineTo(-22 * u, -110 * u);
+          ctx.lineTo(0, -96 * u);
+          ctx.lineTo(22 * u, -110 * u);
+          ctx.lineTo(6 * u, -90 * u);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (st.id === 5) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4 * u;
+          ctx.beginPath();
+          ctx.arc(8 * u, -76 * u, 30 * u, -Math.PI * 0.65, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3.5 * u;
+        } else if (st.isSecretBoss) {
+          ctx.fillStyle = game.bossPhase2 ? '#f43f5e' : '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(-22 * u, -94 * u);
+          ctx.lineTo(-10 * u, -118 * u);
+          ctx.lineTo(0, -104 * u);
+          ctx.lineTo(10 * u, -118 * u);
+          ctx.lineTo(22 * u, -94 * u);
+          ctx.lineTo(0, -100 * u);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = game.bossPhase2 ? '#fef08a' : '#f43f5e';
+          ctx.beginPath();
+          ctx.ellipse(-3 * u, -84 * u, 5 * u, 3 * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-18 * u, -90 * u);
+          ctx.lineTo(-14 * u, -110 * u);
+          ctx.lineTo(-4 * u, -96 * u);
+          ctx.lineTo(0, -114 * u);
+          ctx.lineTo(4 * u, -96 * u);
+          ctx.lineTo(14 * u, -110 * u);
+          ctx.lineTo(18 * u, -90 * u);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 表情（目）
+        ctx.strokeStyle = '#0f172a';
+        ctx.fillStyle = '#fef08a';
+        ctx.lineWidth = 3 * u;
+        if (isKo) {
+          [-10, 4].forEach((ex) => {
+            ctx.beginPath();
+            ctx.moveTo((ex - 4) * u, -76 * u);
+            ctx.lineTo((ex + 4) * u, -68 * u);
+            ctx.moveTo((ex + 4) * u, -76 * u);
+            ctx.lineTo((ex - 4) * u, -68 * u);
+            ctx.stroke();
+          });
+        } else if (isStagger || isHurt) {
+          ctx.beginPath();
+          ctx.moveTo(-13 * u, -76 * u);
+          ctx.lineTo(-6 * u, -72 * u);
+          ctx.lineTo(-13 * u, -68 * u);
+          ctx.moveTo(8 * u, -76 * u);
+          ctx.lineTo(1 * u, -72 * u);
+          ctx.lineTo(8 * u, -68 * u);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-10 * u, -72 * u, 3.6 * u, 0, Math.PI * 2);
+          ctx.arc(3 * u, -72 * u, 3.6 * u, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-16 * u, -80 * u);
+          ctx.lineTo(-5 * u, -76 * u);
+          ctx.moveTo(9 * u, -80 * u);
+          ctx.lineTo(-1 * u, -76 * u);
+          ctx.stroke();
+        }
+
+        // よろけ演出（くるくる星＆汗）
+        if (isStagger) {
+          const t = performance.now() * 0.01;
+          for (let i = 0; i < 3; i++) {
+            const ang = t + (i * Math.PI * 2) / 3;
+            const sx = Math.cos(ang) * 24 * u;
+            const sy = -104 * u + Math.sin(ang) * 7 * u;
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 5 * u, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(24 * u, -82 * u, 4 * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 武器の描画
+        ctx.save();
+        if (state === 'attack') {
+          ctx.translate(-24 * u, -42 * u);
+          ctx.rotate(-1.05);
+        } else if (state === 'windup' || isCharge) {
+          ctx.translate(-12 * u, -52 * u);
+          ctx.rotate(1.15);
+        } else if (isFeint) {
+          ctx.translate(-22 * u, -48 * u);
+          ctx.rotate(0.25);
+        } else if (isStagger) {
+          ctx.translate(-8 * u, -62 * u);
+          ctx.rotate(1.65);
+        } else if (isGuard) {
+          ctx.translate(-26 * u, -44 * u);
+          ctx.rotate(0.15);
+        } else {
+          ctx.translate(-20 * u, -38 * u);
+          ctx.rotate(0.48 - game.beatPulse * 0.08);
+        }
+
+        ctx.fillStyle = st.id === 0 ? '#a16207' : '#cbd5e1';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5 * u;
+        ctx.beginPath();
+        ctx.moveTo(0, -5 * u);
+        ctx.lineTo(-58 * u, -7 * u);
+        ctx.lineTo(-68 * u, 0);
+        ctx.lineTo(-58 * u, 6 * u);
+        ctx.lineTo(0, 5 * u);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 敵のガード切り返し用・紫シールド
+        if (isGuard) {
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 7 * u;
+          ctx.beginPath();
+          ctx.arc(-30 * u, -46 * u, 36 * u, Math.PI * 0.58, Math.PI * 1.42);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // 敵の頭上吹き出し（よろけ！ / フェイント！？）
+        if (game.staggerCallout.timer > 0 && isStagger) {
+          drawBanner(ctx, x + 28 * u, groundY - 132 * u, game.staggerCallout.text, '#fde047', u * 0.78);
+        } else if (isFeint) {
+          drawBanner(ctx, x - 10 * u, groundY - 128 * u, '！？待て！', '#fb923c', u * 0.75);
+        }
+      }
+
+      // タイミングリング描画（防御リング＆反撃リングが同時表示される高速攻防にも対応）
+      function drawTimingRings(ctx, w, h, currentBeat, u) {
+        const isStaggered = game.playerStagger.timer > 0;
+        const spb = game.secPerBeat;
+
+        for (const ev of game.pendingEvents) {
+          if (ev.judged) continue;
+          const beatsLeft = ev.beat - currentBeat;
+          if (beatsLeft > 2.2 || beatsLeft < -0.18) continue;
+
+          const isParry = ev.type === 'parry';
+          const rx = isParry ? w * 0.36 : w * 0.64;
+          const ry = h * 0.56;
+          const targetR = (isParry && isStaggered ? 27 : 34) * u;
+
+          let ringColor = '#38bdf8';
+          let label = '防';
+          if (isParry) {
+            if (ev.isRiposte) {
+              ringColor = '#f43f5e';
+              label = '返';
+            } else if (isStaggered) {
+              ringColor = '#fb923c';
+              label = '⚠';
+            } else if (ev.attackType === 'offbeat' || ev.attackType === 'offbeat_double' || ev.attackType === 'offbeat_flurry3') {
+              ringColor = '#facc15';
+            } else if (ev.attackType === 'charge' || ev.attackType === 'charge_feint') {
+              ringColor = '#f87171';
+            } else if (ev.attackType === 'feint' || ev.attackType === 'feint_double') {
+              ringColor = '#fb923c';
+            } else if (ev.attackType && (ev.attackType.startsWith('flurry') || ev.attackType === 'divine_flurry5')) {
+              ringColor = '#c084fc';
+            }
+          } else {
+            ringColor = (ev.counterTotal || 1) > 1 ? '#fde047' : '#4ade80';
+            label = (ev.counterTotal || 1) > 1 ? `反${(ev.counterIndex || 0) + 1}` : '反';
+          }
+
+          const diffSec = Math.abs(beatsLeft * spb);
+          const staggerMult = (isParry && isStaggered) ? 0.62 : 1.0;
+          const justWin = (isParry ? 0.052 : 0.060) * staggerMult;
+          const inJust = diffSec <= justWin;
+
+          ctx.save();
+          ctx.fillStyle = inJust ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.58)';
+          ctx.strokeStyle = inJust ? '#ffffff' : ringColor;
+          ctx.lineWidth = (inJust ? 6 : 4) * u;
+          ctx.beginPath();
+          ctx.arc(rx, ry, targetR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = inJust ? '#ffffff' : ringColor;
+          ctx.font = `900 ${Math.round(20 * u)}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, rx, ry + 1 * u);
+
+          const approachR = targetR + Math.max(0, beatsLeft) * 68 * u;
+          const alpha = Math.max(0.25, Math.min(1, 1.15 - beatsLeft * 0.35));
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = inJust ? '#fef08a' : ringColor;
+          ctx.lineWidth = 4.5 * u;
+          ctx.beginPath();
+          ctx.arc(rx, ry, approachR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // 12. 遊び方モーダルの予告音試聴＆一時停止制御
+      // ============================================================
+      function playPreviewSE(type) {
+        sound.init();
+        if (!sound.ctx) return;
+        const now = sound.ctx.currentTime + 0.05;
+        const spb = 60 / 112;
+
+        if (type === 'normal') {
+          sound.playCueNormal(now);
+          sound.playEnemySwing(now + spb * 1.0);
+        } else if (type === 'offbeat') {
+          sound.playCueOffbeat(now);
+          sound.playEnemySwing(now + spb * 1.5);
+        } else if (type === 'charge') {
+          sound.playCueCharge(now, spb * 1.6);
+          sound.playEnemySwing(now + spb * 2.0);
+        } else if (type === 'flurry') {
+          for (let i = 0; i < 3; i++) {
+            sound.playCueFlurry(now + i * spb * 0.25, i);
+          }
+          for (let i = 0; i < 3; i++) {
+            sound.playEnemySwing(now + spb * (1.0 + i * 0.5));
+          }
+        } else if (type === 'feint') {
+          sound.playCueNormal(now);
+          sound.playCueFeint(now + spb * 1.0);
+          sound.playEnemySwing(now + spb * 2.0);
+        } else if (type === 'counter') {
+          sound.playParry(true, true);
+          setTimeout(() => {
+            sound.playSlash(true, true, 0);
+          }, Math.round(spb * 1000));
+        }
+      }
+
+      function pauseGame() {
+        if (!game.running || game.paused || game.phase !== 'battle') return;
+        game.paused = true;
+        if (sound.ctx && sound.ctx.state === 'running') {
+          sound.ctx.suspend();
+        }
+        ui.pauseOverlay.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (!game.running || !game.paused) return;
+        ui.pauseOverlay.classList.add('hidden');
+        if (sound.ctx && sound.ctx.state === 'suspended') {
+          sound.ctx.resume();
+        }
+        game.paused = false;
+        lastFrameTime = performance.now();
+      }
+
+      function returnToTitle() {
+        game.running = false;
+        game.paused = false;
+        game.phase = 'idle';
+        stopScheduler();
+        if (sound.ctx && sound.ctx.state === 'suspended') {
+          sound.ctx.resume();
+        }
+        ui.pauseOverlay.classList.add('hidden');
+        ui.resultOverlay.classList.add('hidden');
+        ui.guideOverlay.classList.add('hidden');
+        ui.settingsOverlay.classList.add('hidden');
+        ui.titleOverlay.classList.remove('hidden');
+        updateEndlessRecordUI();
+        buildStageList();
+      }
+
+      // ============================================================
+      // 13. UIイベント・PCキーボード＆スマホ低遅延タッチ入力
+      // ============================================================
+      function triggerActionVisual() {
+        ui.actionBtn.classList.add('pressed');
+        setTimeout(() => ui.actionBtn.classList.remove('pressed'), 80);
+      }
+
+      ui.actionBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.init();
+        triggerActionVisual();
+        handlePlayerAction();
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!game.running || game.paused) return;
+        sound.init();
+        triggerActionVisual();
+        handlePlayerAction();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.code === 'Escape') {
+          if (game.running && game.phase === 'battle') {
+            if (game.paused) resumeGame();
+            else pauseGame();
+          }
+          return;
+        }
+        if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'Enter') {
+          if (game.running && !game.paused && game.phase === 'battle') {
+            e.preventDefault();
+            sound.init();
+            triggerActionVisual();
+            handlePlayerAction();
+          }
+        }
+      });
+
+      document.getElementById('startGameBtn').addEventListener('click', () => {
+        startStage(game.stageIndex);
+      });
+
+      document.getElementById('startEndlessBtn').addEventListener('click', () => {
+        startEndless();
+      });
+
+      const openGuide = () => {
+        if (game.running && !game.paused && game.phase === 'battle') {
+          pauseGame();
+          ui.pauseOverlay.classList.add('hidden');
+        }
+        ui.guideOverlay.classList.remove('hidden');
+      };
+      document.getElementById('openGuideBtn').addEventListener('click', openGuide);
+      document.getElementById('titleGuideBtn').addEventListener('click', openGuide);
+      document.getElementById('closeGuideBtn').addEventListener('click', () => {
+        ui.guideOverlay.classList.add('hidden');
+        if (game.running && game.paused) {
+          ui.pauseOverlay.classList.remove('hidden');
+        }
+      });
+
+      document.querySelectorAll('.preview-se-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playPreviewSE(btn.dataset.se);
+        });
+      });
+
+      const openSettings = () => {
+        if (game.running && !game.paused && game.phase === 'battle') {
+          pauseGame();
+          ui.pauseOverlay.classList.add('hidden');
+        }
+        ui.settingsOverlay.classList.remove('hidden');
+      };
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('titleSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        ui.settingsOverlay.classList.add('hidden');
+        if (game.running && game.paused) {
+          ui.pauseOverlay.classList.remove('hidden');
+        }
+      });
+
+      ui.volRange.addEventListener('input', () => {
+        const v = Number(ui.volRange.value);
+        ui.volValText.textContent = `${v}%`;
+        sound.setVolume(v / 100);
+      });
+
+      ui.offsetRange.addEventListener('input', () => {
+        const ms = Number(ui.offsetRange.value);
+        ui.offsetValText.textContent = `${ms >= 0 ? '+' : ''}${ms} ms`;
+        game.offsetSec = ms / 1000;
+      });
+
+      document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+        ui.volRange.value = 80;
+        ui.volValText.textContent = '80%';
+        sound.setVolume(0.8);
+        ui.offsetRange.value = 0;
+        ui.offsetValText.textContent = '0 ms';
+        game.offsetSec = 0;
+      });
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        if (game.running && game.phase === 'battle') {
+          if (game.paused) resumeGame();
+          else pauseGame();
+        } else {
+          returnToTitle();
+        }
+      });
+
+      document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+      document.getElementById('pauseRetryBtn').addEventListener('click', () => {
+        if (sound.ctx && sound.ctx.state === 'suspended') sound.ctx.resume();
+        if (game.mode === 'endless') startEndless();
+        else startStage(game.stageIndex);
+      });
+      document.getElementById('pauseTitleBtn').addEventListener('click', returnToTitle);
+
+      ui.nextStageBtn.addEventListener('click', () => {
+        if (game.stageIndex < NORMAL_STAGE_COUNT - 1) {
+          if (isSecretBossUnlocked() && ui.secretUnlockBanner && !ui.secretUnlockBanner.classList.contains('hidden')) {
+            startStage(SECRET_BOSS_INDEX);
+          } else {
+            startStage(game.stageIndex + 1);
+          }
+        } else if (game.stageIndex === NORMAL_STAGE_COUNT - 1 && isSecretBossUnlocked()) {
+          startStage(SECRET_BOSS_INDEX);
+        }
+      });
+
+      document.getElementById('retryBtn').addEventListener('click', () => {
+        if (game.mode === 'endless') startEndless();
+        else startStage(game.stageIndex);
+      });
+
+      document.getElementById('backTitleBtn').addEventListener('click', returnToTitle);
+
+      // ============================================================
+      // 14. 起動時の初期化
+      // ============================================================
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        loadEndlessRecords();
+        loadStageRanks();
+        buildStageList();
+        updateHud();
+        lastFrameTime = performance.now();
+        requestAnimationFrame(renderLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
